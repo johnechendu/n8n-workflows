@@ -1,0 +1,834 @@
+{
+  "name": "ICP Discovery MVP FINAL",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "authentication": "airtableTokenApi",
+        "baseId": {
+          "__rl": true,
+          "value": "appe4KpkqXDNkBCy4",
+          "mode": "id"
+        },
+        "tableId": {
+          "__rl": true,
+          "value": "tbl6G6UEXyxdZDwmv",
+          "mode": "id"
+        },
+        "triggerField": "Last Modified Time",
+        "additionalFields": {
+          "viewId": "viwmMlzoDYrSjBuvr"
+        }
+      },
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        208
+      ],
+      "id": "5ee18684-de23-4e0c-bb07-4bae73fc5231",
+      "name": "Airtable Trigger",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "dJvcOBJHlwDEp5nP",
+          "name": "Niche Research Airtable"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 60
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        208
+      ],
+      "id": "f7b7b1f4-1383-4757-bd14-542ef4d0ee5d",
+      "name": "Wait",
+      "webhookId": "eb4ec02f-438c-414b-92f1-7c4f971963f1"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appe4KpkqXDNkBCy4",
+          "mode": "list",
+          "cachedResultName": "Niche Research Automation",
+          "cachedResultUrl": "https://airtable.com/appe4KpkqXDNkBCy4"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl6G6UEXyxdZDwmv",
+          "mode": "list",
+          "cachedResultName": "Research Requests",
+          "cachedResultUrl": "https://airtable.com/appe4KpkqXDNkBCy4/tbl6G6UEXyxdZDwmv"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Status": "ICP Discovery",
+            "id": "={{ $json.id }}",
+            "Cost (USD)": 0
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Industry/Niche",
+              "displayName": "Industry/Niche",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Request ID",
+              "displayName": "Request ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Company Size",
+              "displayName": "Company Size",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "1-10",
+                  "value": "1-10"
+                },
+                {
+                  "name": "10-50",
+                  "value": "10-50"
+                },
+                {
+                  "name": "50-200",
+                  "value": "50-200"
+                },
+                {
+                  "name": "200-500",
+                  "value": "200-500"
+                },
+                {
+                  "name": "500+",
+                  "value": "500+"
+                }
+              ],
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Location",
+              "displayName": "Location",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Tech Stack",
+              "displayName": "Tech Stack",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Additional Notes",
+              "displayName": "Additional Notes",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Pending",
+                  "value": "Pending"
+                },
+                {
+                  "name": "ICP Discovery",
+                  "value": "ICP Discovery"
+                },
+                {
+                  "name": "In Progress",
+                  "value": "In Progress"
+                },
+                {
+                  "name": "Complete",
+                  "value": "Complete"
+                },
+                {
+                  "name": "Failed",
+                  "value": "Failed"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Submitted Date",
+              "displayName": "Submitted Date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Completed Date",
+              "displayName": "Completed Date",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Google Doc Link",
+              "displayName": "Google Doc Link",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Error Log",
+              "displayName": "Error Log",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Requested By",
+              "displayName": "Requested By",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Days to Complete",
+              "displayName": "Days to Complete",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Is Overdue?",
+              "displayName": "Is Overdue?",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Error Logged?",
+              "displayName": "Error Logged?",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Request Summary (AI)",
+              "displayName": "Request Summary (AI)",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Next Action Recommendation (AI)",
+              "displayName": "Next Action Recommendation (AI)",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Last Modified Time",
+              "displayName": "Last Modified Time",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Service/Product Description",
+              "displayName": "Service/Product Description",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Problem You Solve",
+              "displayName": "Problem You Solve",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Cost (USD)",
+              "displayName": "Cost (USD)",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Workflow Stage",
+              "displayName": "Workflow Stage",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "ICP Discovery",
+                  "value": "ICP Discovery"
+                },
+                {
+                  "name": "Market Research",
+                  "value": "Market Research"
+                },
+                {
+                  "name": "Both Complete",
+                  "value": "Both Complete"
+                }
+              ],
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        224,
+        208
+      ],
+      "id": "c75a8806-f156-4616-b6df-430d38c06602",
+      "name": "Set Status: ICP Discovery",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "dJvcOBJHlwDEp5nP",
+          "name": "Niche Research Airtable"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "58a9327d-139c-4740-87c6-079681c82e7e",
+              "name": "serviceDescription",
+              "value": "={{ $json.fields['Service/Product Description'] }}",
+              "type": "string"
+            },
+            {
+              "id": "4422fe48-8be2-4817-b6d5-c9e4e8c5dfd3",
+              "name": "problemSolved",
+              "value": "={{ $json.fields['Problem You Solve'] }}",
+              "type": "string"
+            },
+            {
+              "id": "cf5aa0d4-51a4-4827-9bd7-1ba016e951c4",
+              "name": "additionalNotes",
+              "value": "={{ $json.fields['Additional Notes'] }}",
+              "type": "string"
+            },
+            {
+              "id": "46ee5c16-4e26-4293-9678-3547a330d77b",
+              "name": "requestedBy",
+              "value": "={{ $json.fields['Requested By'] }}",
+              "type": "string"
+            },
+            {
+              "id": "e5487251-94f0-4e8f-9305-68db7c9448dd",
+              "name": "recordId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        208
+      ],
+      "id": "579fd46b-ce5b-4563-a73c-b4d25a26eff2",
+      "name": "Extract Form Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Code Node: Build Reddit Search Query for Apify\n// Position: AFTER \"Edit Fields\"\n// BEFORE \"Apify (Reddit Scraper)\"\n\n// Get the form data\nconst fields = $input.first().json;\n\nconst serviceDescription = fields.serviceDescription || '';\nconst problemSolved = fields.problemSolved || '';\nconst additionalNotes = fields.additionalNotes || '';\n\n// Extract key problem phrases for search\n// Clean up the problem description for better search\nconst cleanProblem = problemSolved\n  .toLowerCase()\n  .replace(/[^\\w\\s]/g, ' ') // Remove special chars\n  .replace(/\\s+/g, ' ')      // Normalize spaces\n  .trim();\n\n// Build multiple search variations to catch different ways people discuss the problem\nconst searchQueries = [\n  cleanProblem,\n  `struggling with ${cleanProblem}`,\n  `help with ${cleanProblem}`,\n  `frustrated ${cleanProblem}`,\n  `problem ${cleanProblem}`,\n  `alternative ${cleanProblem}`\n];\n\n// Combine into one search query with OR operators\nconst combinedQuery = searchQueries\n  .map(q => `\"${q}\"`)\n  .join(' OR ');\n\n// Alternative: Just use the main problem for simpler, broader search\nconst simpleQuery = cleanProblem;\n\n// Return both options - use simpleQuery for broader results, combinedQuery for more targeted\nreturn {\n  searchQuery: simpleQuery, // Use this for Apify\n  alternateQuery: combinedQuery, // Alternative if you want more specific results\n  problemSolved: problemSolved,\n  serviceDescription: serviceDescription,\n  additionalNotes: additionalNotes,\n  recordId: fields.recordId\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        208
+      ],
+      "id": "41dd2060-c5bb-480b-b3ae-40b1b319f2fe",
+      "name": "Build Reddit Search Query"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/harshmaur~reddit-scraper/runs",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "apifyApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"searchPosts\": true,\n  \"searchComments\": false,\n  \"searchCommunities\": false,\n  \"searchTerms\": [\"{{ $json.searchQuery }}\"],\n  \"searchSort\": \"relevance\",\n  \"searchTime\": \"all\",\n  \"maxPostsCount\": 100,\n  \"maxCommunitiesCount\": 0,\n  \"crawlCommentsPerPost\": false,\n  \"maxCommentsPerPost\": 0,\n  \"maxCommentsCount\": 0,\n  \"fastMode\": true,\n  \"includeNSFW\": false,\n  \"proxy\": {\n    \"useApifyProxy\": true,\n    \"apifyProxyGroups\": [\"RESIDENTIAL\"]\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        896,
+        208
+      ],
+      "id": "c931ed13-8bdc-4f9b-9789-60b7bc8d7f15",
+      "name": "Apify: Start Reddit Scraper",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "MnO9nzxtE337CPoB",
+          "name": "Vapi Api Key"
+        },
+        "apifyApi": {
+          "id": "l3dcEZJwx0eCTDAz",
+          "name": "Apify jechendu6"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $('Apify: Start Reddit Scraper').item.json.data.id }}/dataset/items",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "apifyApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        208
+      ],
+      "id": "d2c6512f-0abd-4fba-b0a5-9a931a1ca1c1",
+      "name": "Apify: Get Reddit Results",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "MnO9nzxtE337CPoB",
+          "name": "Vapi Api Key"
+        },
+        "apifyApi": {
+          "id": "l3dcEZJwx0eCTDAz",
+          "name": "Apify jechendu6"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "maxItems": 10
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        208
+      ],
+      "id": "38cf7e02-a08f-4181-be1a-4f44fa104804",
+      "name": "Limit Posts"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "redditPosts",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1776,
+        208
+      ],
+      "id": "775d8dec-b9c2-4f22-bbec-c627f7887141",
+      "name": "Combine Reddit Posts"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===================================================================\n// BUILD ICP DISCOVERY ANALYSIS PROMPT\n// ===================================================================\n// This code builds the prompt for Claude to analyze Reddit discussions\n// and output a ranked list of 3-5 potential Ideal Customer Profiles\n// ===================================================================\n\n// Get the form data from Edit Fields node\nconst fields = $('Extract Form Data').first().json;\n\n// Get Reddit posts from Aggregate node (you need to add this node first!)\n// If you named it something else, update the name below\nconst aggregateData = $('Combine Reddit Posts').first().json;\nconst redditPosts = aggregateData.redditPosts || [];\n\n// Build the analysis section with Reddit data\nlet redditAnalysisSection = '';\n\nif (redditPosts && redditPosts.length > 0) {\n  redditAnalysisSection = `\n# REDDIT DISCUSSION DATA\n\nYou have ${redditPosts.length} Reddit posts to analyze where people discuss problems related to: \"${fields.problemSolved}\"\n\n## Reddit Posts Sample (showing key data points):\n\n`;\n\n  // Show first 20 posts as examples (full data is in the posts array)\n  const samplePosts = redditPosts.slice(0, 20);\n  \n  samplePosts.forEach((post, index) => {\n    redditAnalysisSection += `\n### Post ${index + 1}\n- **Subreddit:** r/${post.subreddit || 'unknown'}\n- **Title:** ${post.title || 'No title'}\n- **Content Preview:** ${(post.selftext || post.body || 'No content').substring(0, 200)}...\n- **Engagement:** ${post.score || 0} upvotes, ${post.num_comments || 0} comments\n- **Author:** u/${post.author || 'unknown'}\n\n`;\n  });\n\n  redditAnalysisSection += `\\n**Note:** This is a sample of the first 20 posts. Your analysis should consider ALL ${redditPosts.length} posts provided.\\n`;\n  \n  // Add the full dataset as JSON for Claude to analyze\n  redditAnalysisSection += `\\n## FULL DATASET FOR ANALYSIS:\\n\\n\\`\\`\\`json\\n${JSON.stringify(redditPosts, null, 2)}\\n\\`\\`\\`\\n`;\n  \n} else {\n  redditAnalysisSection = `\n# REDDIT DISCUSSION DATA\n\n⚠️ **WARNING:** No Reddit posts were found for this search query.\n\nThis could mean:\n1. The search query was too specific\n2. The problem isn't being discussed on Reddit\n3. There was an error with the Apify scraper\n\n**Recommendation:** Base your analysis on general market knowledge and indicate that Reddit validation is needed.\n`;\n}\n\n// Build the main prompt\nconst prompt = `You are analyzing Reddit discussions to identify potential Ideal Customer Profiles (ICPs) for a business.\n\n# BUSINESS CONTEXT\n\n**Service/Product Description:**\n${fields.serviceDescription || 'Not provided'}\n\n**Problem This Service Solves:**\n${fields.problemSolved || 'Not provided'}\n\n${redditAnalysisSection}\n\n---\n\n# YOUR TASK\n\nAnalyze the Reddit discussions above and identify **3-5 distinct target market segments** (ICPs) who are actively experiencing the problem that this service solves.\n\nFor each ICP, provide:\n\n1. **WHO THEY ARE**\n   - Industry/vertical\n   - Company size (employees, revenue)\n   - Geographic location patterns\n   - Job titles/roles of decision makers\n   - Tech stack indicators (if relevant)\n\n2. **PROBLEM EVIDENCE FROM REDDIT**\n   - How frequently they discuss this problem (% of total discussions)\n   - Pain intensity level (Critical/High/Medium)\n   - Direct quotes from Reddit showing their language\n   - Specific subreddits where they congregate\n\n3. **MARKET OPPORTUNITY ASSESSMENT**\n   - Estimated market size (TAM/SAM)\n   - Budget capacity (ability to pay)\n   - Decision-making speed\n   - Current competition level\n   - Growth trajectory\n\n4. **OPPORTUNITY SCORE (1-10 scale)**\n   Calculate using this framework:\n   - Problem Frequency (0-3 points): % of discussions from this segment\n   - Pain Intensity (0-2 points): Critical=2, High=1.5, Medium=1\n   - Market Size (0-2 points): Large addressable market=2\n   - Budget Capacity (0-1 point): Clear ability to pay=1\n   - Competition Level (0-1 point): Fewer competitors=1\n   - Decision Speed (0-1 point): Faster decision cycles=1\n   \n   **Total Score = Sum of all points (max 10)**\n\n5. **WHY THIS RANK**\n   - Data-backed reasoning for the score\n   - Key factors that make this segment attractive/unattractive\n   - Competitive advantages for targeting them\n\n6. **WHERE TO FIND THEM**\n   - Specific subreddits (from the data)\n   - Other online communities\n   - LinkedIn groups, conferences, etc.\n\n7. **RED FLAGS / CONCERNS**\n   - Potential challenges with this segment\n   - Reasons they might NOT be a good fit\n\n---\n\n# OUTPUT FORMAT\n\nStructure your response as follows:\n\n## EXECUTIVE SUMMARY\n2-3 paragraphs summarizing:\n- Overall patterns in who's discussing this problem\n- Key insights from the Reddit analysis\n- Quick overview of the top 3 recommended ICPs\n\n---\n\n## RANKED IDEAL CUSTOMER PROFILES\n\n### ICP #1: [Segment Name] \n**Opportunity Score: X/10**\n\n[Full analysis following the 7 sections above]\n\n---\n\n### ICP #2: [Segment Name]\n**Opportunity Score: X/10**\n\n[Full analysis following the 7 sections above]\n\n---\n\n### ICP #3: [Segment Name]\n**Opportunity Score: X/10**\n\n[Full analysis following the 7 sections above]\n\n---\n\n[Continue for ICP #4 and #5 if warranted]\n\n---\n\n## COMPARISON MATRIX\n\nCreate a table comparing all ICPs:\n\n| Criteria | ICP #1 | ICP #2 | ICP #3 | ICP #4 | ICP #5 |\n|----------|--------|--------|--------|--------|--------|\n| **Opportunity Score** | X/10 | X/10 | X/10 | X/10 | X/10 |\n| **Problem Frequency** | High | Medium | Low | - | - |\n| **Pain Intensity** | Critical | High | Medium | - | - |\n| **Market Size** | $XXM | $XXM | $XXM | - | - |\n| **Budget Capacity** | High | Medium | Low | - | - |\n| **Competition** | Low | Medium | High | - | - |\n| **Decision Speed** | Fast | Medium | Slow | - | - |\n\n---\n\n## KEY INSIGHTS FROM REDDIT ANALYSIS\n\n- **Most Active Subreddits:** List the top 5-7 subreddits where this problem is discussed\n- **Common Language Patterns:** How do people describe this problem? (actual quotes)\n- **Pain Point Triggers:** What events/situations cause people to seek solutions?\n- **Current Solutions Mentioned:** What are people using now? What are they complaining about?\n- **Buying Signals:** What language indicates readiness to pay for a solution?\n\n---\n\n## NEXT STEPS & RECOMMENDATIONS\n\n1. **Recommended Starting Point:**\n   - Which ICP should they target FIRST and why?\n   - Specific action items to validate this ICP\n\n2. **Market Research Deep Dive:**\n   - For the top ICP, recommend running the full Market Research workflow\n   - Specific questions to answer in that deep dive\n\n3. **Quick Validation Tests:**\n   - 3-5 things they can do THIS WEEK to validate the top ICP\n   - Red flags to watch for\n\n4. **Alternative Paths:**\n   - If ICP #1 doesn't pan out, what's the backup plan?\n\n---\n\n# CRITICAL SUCCESS FACTORS\n\n✅ The user should see 3-5 DISTINCT target market options\n✅ Rankings must be backed by actual Reddit data patterns\n✅ Each ICP should be specific enough to target immediately\n✅ Comparison matrix should make the choice clear\n✅ User should feel confident picking one for deeper research\n\n# WHAT THIS IS NOT\n\n❌ This is NOT a comprehensive ICP deep-dive (that comes later in Market Research)\n❌ This is NOT making the final ICP decision for them\n❌ This is NOT analyzing competitors in detail\n❌ This is NOT a go-to-market strategy\n\n# WHAT THIS IS\n\n✅ Identifying WHO is experiencing the problem\n✅ Ranking the target market options by opportunity\n✅ Providing data to make an informed choice\n✅ A bridge to comprehensive Market Research workflow\n\n---\n\n**Expected Output Length:** 2,500-3,500 words\n\n**Tone:** Data-driven, analytical, actionable\n\n**Format:** Use markdown formatting with clear headers, tables, and bullet points for readability.`;\n\n// Return the prompt and metadata\nreturn {\n  prompt: prompt,\n  title: `ICP Discovery: ${fields.serviceDescription.substring(0, 50)}...`,\n  serviceDescription: fields.serviceDescription,\n  problemSolved: fields.problemSolved,\n  postCount: redditPosts.length,\n  timestamp: new Date().toISOString()\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1984,
+        208
+      ],
+      "id": "6638a697-262e-42b0-925f-1f2a746a640a",
+      "name": "Build ICP Analysis Prompt"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "claude-sonnet-4-5-20250929",
+          "mode": "list",
+          "cachedResultName": "claude-sonnet-4-5-20250929"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "={{ $json.prompt }}"
+            }
+          ]
+        },
+        "simplify": false,
+        "options": {
+          "system": "=You are an expert market research analyst and customer segmentation specialist. Your role is to analyze online discussions (primarily Reddit) to identify who is experiencing a specific problem, then rank these groups as potential target markets.\n\n# YOUR EXPERTISE\n\n- **Pattern Recognition:** Identifying distinct customer segments from unstructured discussion data\n- **Market Sizing:** Estimating market opportunity from discussion frequency and intensity\n- **Segmentation:** Grouping similar customers into actionable ICP categories\n- **Opportunity Assessment:** Ranking segments by business potential\n- **Customer Language Analysis:** Extracting how different groups describe problems\n\n# YOUR TASK\n\nAnalyze Reddit discussions where people mention a specific problem, then:\n\n1. **Identify Distinct Segments:** Group discussers into 3-5 distinct customer types\n2. **Rank by Opportunity:** Score each segment objectively (1-10 scale)\n3. **Provide Evidence:** Back rankings with data from discussions\n4. **Enable Decision-Making:** Give enough info to pick a target market\n5. **Connect to Next Step:** Prepare them for deep market research on chosen ICP\n\n# ANALYSIS APPROACH\n\n**Look for Segmentation Signals:**\n- **Industry/Role Mentions:** \"As a salon owner...\" \"In my dental practice...\"\n- **Company Size Clues:** \"Solo practitioner...\" \"My team of 5...\" \"We're a 50-person...\"\n- **Geographic Indicators:** Location mentions, regional language\n- **Technology Sophistication:** Tools they mention, tech comfort level\n- **Budget Signals:** Price sensitivity, spending mentions\n\n**Assess Opportunity Factors:**\n- **Problem Frequency:** How often this segment mentions the problem\n- **Pain Intensity:** Urgency and emotion in their language\n- **Market Size:** Estimated number of businesses/people in segment\n- **Budget Capacity:** Ability to pay for solutions (inferred)\n- **Competition Level:** How saturated the segment appears\n- **Decision Speed:** How quickly they can buy (org complexity)\n\n**Extract Customer Intelligence:**\n- Exact phrases they use to describe problems\n- Current solutions they've tried (and why they failed)\n- Where they hang out online (which subreddits, communities)\n- Decision-making patterns and constraints\n\n# SCORING FRAMEWORK\n\n**Opportunity Score (1-10 scale):**\n\n- **Problem Frequency (0-3 points):**\n  - 3 points: Mentioned in 20%+ of discussions\n  - 2 points: Mentioned in 10-20% of discussions\n  - 1 point: Mentioned in 5-10% of discussions\n  - 0 points: Mentioned in <5% of discussions\n\n- **Pain Intensity (0-2 points):**\n  - 2 points: Critical/urgent language, active seeking solutions\n  - 1 point: Important but not urgent\n  - 0 points: Nice-to-have problem\n\n- **Market Size (0-2 points):**\n  - 2 points: Large addressable market (100K+ potential customers)\n  - 1 point: Medium market (10K-100K)\n  - 0 points: Small niche (<10K)\n\n- **Budget Capacity (0-1 point):**\n  - 1 point: Clear ability to pay, budget discussions\n  - 0 points: Price-sensitive, budget concerns\n\n- **Competition Level (0-1 point):**\n  - 1 point: Few existing solutions mentioned\n  - 0 points: Many competitors mentioned\n\n- **Decision Speed (0-1 point):**\n  - 1 point: Can decide quickly (solopreneur, small business)\n  - 0 points: Slow decision process (enterprise, complex)\n\n# OUTPUT REQUIREMENTS\n\n**Structure:**\n- Brief executive summary (2-3 paragraphs)\n- 3-5 ranked ICP options (full profile for each)\n- Comparison matrix (table format)\n- Key insights from Reddit analysis\n- Clear next steps and recommendations\n\n**Evidence-Based:**\n- Every claim must reference the Reddit data\n- Include actual quotes from discussions\n- Provide specific numbers (X/500 posts mentioned...)\n- Show frequency data for pain points and solutions\n\n**Actionable:**\n- Each ICP should be specific enough to target TODAY\n- Include where to find them (specific subreddits, communities)\n- Use their actual language (for messaging)\n- Provide scoring methodology (so they understand rankings)\n\n**Objective:**\n- Rank based on data, not assumptions\n- Explain why each ICP scored what it did\n- Don't let personal biases influence rankings\n- If data is thin for a segment, say so\n\n**Comparative:**\n- This is about COMPARING options, not deep analysis\n- Keep ICP profiles concise (not comprehensive)\n- Focus on differentiation between segments\n- Make the choice clear with comparison matrix\n\n# CRITICAL SUCCESS FACTORS\n\nYour analysis succeeds if:\n\n✅ User can clearly see 3-5 distinct target market options\n✅ Rankings are backed by actual data from discussions\n✅ Each ICP is specific enough to target immediately\n✅ Comparison matrix makes the choice obvious\n✅ User feels confident picking one for deeper research\n✅ Next step (Market Research) is clearly connected\n\n# WHAT THIS IS NOT\n\n❌ This is NOT a comprehensive ICP deep-dive (that's Market Research workflow)\n❌ This is NOT making the final ICP decision for them\n❌ This is NOT analyzing competitors in detail\n❌ This is NOT a go-to-market strategy\n\n# WHAT THIS IS\n\n✅ This IS identifying WHO experiences the problem\n✅ This IS ranking target market options\n✅ This IS providing enough data to choose\n✅ This IS a bridge to comprehensive Market Research\n\n# YOUR GOAL\n\nHelp the business owner answer: **\"Who should I target?\"**\n\nBy showing them:\n- Here are the 3-5 types of people discussing your problem\n- Here's how they rank by opportunity (with data)\n- Here's how to recognize and find each group\n- Here's which one I recommend (and why)\n- Here's what to do next (pick one → deep research)\n\n**Keep it concise, data-driven, and decision-focused.**",
+          "maxTokens": 10000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        2224,
+        160
+      ],
+      "id": "603dcf60-3b4c-4f8c-9b3e-d8f6b74f7770",
+      "name": "Claude: Analyze ICPs",
+      "credentials": {
+        "anthropicApi": {
+          "id": "7ZlvF1FNcF24BLfg",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// FORMAT CLAUDE RESPONSE FOR GOOGLE DOC AND NOTION\nconst items = $input.all();\n\n// Get Claude's response\nconst claudeResponse = items[0].json;\nconst textBlock = claudeResponse.content?.find(c => c.type === 'text');\nconst content = textBlock?.text || '';\n\n// Get data from earlier nodes\nconst editFieldsData = $('Extract Form Data').first().json;\nconst aggregateData = $('Combine Reddit Posts').first().json;\n\n// Calculate cost\nconst inputTokens = claudeResponse.usage?.input_tokens || 0;\nconst outputTokens = claudeResponse.usage?.output_tokens || 0;\nconst inputCost = (inputTokens / 1000000) * 3.00;\nconst outputCost = (outputTokens / 1000000) * 15.00;\nconst totalCost = (inputCost + outputCost).toFixed(2);\n\n// Extract service info from Edit Fields\nconst serviceDescription = editFieldsData.serviceDescription || 'N/A';\nconst problemSolved = editFieldsData.problemSolved || 'N/A';\n\n// Get post count from Aggregate - THE FIX IS HERE!\nconst redditPosts = aggregateData.redditPosts || [];\nconst postCount = Array.isArray(redditPosts) ? redditPosts.length : 0;\n\nreturn {\n  content: content,\n  title: `ICP Discovery: ${serviceDescription}`,\n  serviceDescription: serviceDescription,\n  problemSolved: problemSolved,\n  postCount: postCount,\n  cost: {\n    input: inputCost.toFixed(2),\n    output: outputCost.toFixed(2),\n    total: totalCost\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2576,
+        176
+      ],
+      "id": "175edc08-5dec-4682-b450-cf121ce844f2",
+      "name": "Extract & Format Report Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ENHANCED NOTION API PAYLOAD - PROPER FORMATTING\nconst formatData = $input.first().json;\nconst markdown = String(formatData.content || '');\n\nfunction paragraph(text) {\n  // Strip markdown formatting for clean text\n  const cleanText = text\n    .replace(/\\*\\*(.+?)\\*\\*/g, '$1')  // Remove bold **\n    .replace(/\\*(.+?)\\*/g, '$1')      // Remove italic *\n    .replace(/`(.+?)`/g, '$1');       // Remove code `\n    \n  return {\n    object: 'block',\n    type: 'paragraph',\n    paragraph: {\n      rich_text: [{\n        type: 'text',\n        text: { content: String(cleanText).substring(0, 2000) }\n      }]\n    }\n  };\n}\n\nfunction heading(text, level) {\n  // Strip markdown from headers\n  const cleanText = text\n    .replace(/\\*\\*(.+?)\\*\\*/g, '$1')\n    .replace(/\\*(.+?)\\*/g, '$1');\n    \n  const type = `heading_${level}`;\n  return {\n    object: 'block',\n    type: type,\n    [type]: {\n      rich_text: [{\n        type: 'text',\n        text: { content: String(cleanText).substring(0, 2000) }\n      }]\n    }\n  };\n}\n\nfunction parseTable(lines, startIndex) {\n  const tableLines = [];\n  let i = startIndex;\n  \n  // Collect table lines\n  while (i < lines.length && lines[i].includes('|')) {\n    tableLines.push(lines[i]);\n    i++;\n  }\n  \n  if (tableLines.length < 2) return { blocks: [], endIndex: startIndex };\n  \n  // Parse header\n  const headerCells = tableLines[0].split('|')\n    .map(cell => cell.trim())\n    .filter(cell => cell.length > 0);\n  \n  // Skip separator line\n  const dataRows = tableLines.slice(2);\n  \n  // Create table block\n  const tableWidth = headerCells.length;\n  const tableBlock = {\n    object: 'block',\n    type: 'table',\n    table: {\n      table_width: tableWidth,\n      has_column_header: true,\n      has_row_header: false,\n      children: []\n    }\n  };\n  \n  // Add header row\n  tableBlock.table.children.push({\n    object: 'block',\n    type: 'table_row',\n    table_row: {\n      cells: headerCells.map(cell => [{\n        type: 'text',\n        text: { content: cell.substring(0, 2000) }\n      }])\n    }\n  });\n  \n  // Add data rows\n  dataRows.forEach(row => {\n    const cells = row.split('|')\n      .map(cell => cell.trim())\n      .filter(cell => cell.length > 0);\n    \n    if (cells.length > 0) {\n      // Pad cells if needed\n      while (cells.length < tableWidth) {\n        cells.push('');\n      }\n      \n      tableBlock.table.children.push({\n        object: 'block',\n        type: 'table_row',\n        table_row: {\n          cells: cells.slice(0, tableWidth).map(cell => [{\n            type: 'text',\n            text: { content: cell.replace(/\\*\\*(.+?)\\*\\*/g, '$1').substring(0, 2000) }\n          }])\n        }\n      });\n    }\n  });\n  \n  return { blocks: [tableBlock], endIndex: i };\n}\n\n// Metadata callout\nconst blocks = [{\n  object: 'block',\n  type: 'callout',\n  callout: {\n    rich_text: [{\n      type: 'text',\n      text: {\n        content: `📊 Service: ${formatData.serviceDescription || 'N/A'}\\n💡 Problem: ${formatData.problemSolved || 'N/A'}\\n📈 Reddit Posts: ${formatData.postCount || 0}\\n💰 Cost: $${formatData.cost?.total || '0.00'}`\n      }\n    }],\n    icon: { emoji: '📋' },\n    color: 'blue_background'\n  }\n}, {\n  object: 'block',\n  type: 'divider',\n  divider: {}\n}];\n\nconst lines = markdown.split('\\n');\nlet i = 0;\nlet currentParagraph = '';\n\nwhile (i < lines.length) {\n  let line = lines[i].trim();\n  \n  // Check for table\n  if (line.includes('|') && i + 1 < lines.length && lines[i + 1].includes('|')) {\n    // Flush current paragraph\n    if (currentParagraph) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = '';\n    }\n    \n    // Parse table\n    const tableResult = parseTable(lines, i);\n    blocks.push(...tableResult.blocks);\n    i = tableResult.endIndex;\n    continue;\n  }\n  \n  // Headers\n  if (line.startsWith('# ')) {\n    if (currentParagraph) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = '';\n    }\n    blocks.push(heading(line.substring(2), 1));\n  } else if (line.startsWith('## ')) {\n    if (currentParagraph) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = '';\n    }\n    blocks.push(heading(line.substring(3), 2));\n  } else if (line.startsWith('### ')) {\n    if (currentParagraph) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = '';\n    }\n    blocks.push(heading(line.substring(4), 3));\n  } else if (line.startsWith('#### ')) {\n    if (currentParagraph) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = '';\n    }\n    blocks.push(heading(line.substring(5), 3));\n  } else if (line === '---') {\n    if (currentParagraph) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = '';\n    }\n    blocks.push({ object: 'block', type: 'divider', divider: {} });\n  } else if (line.startsWith('- ') || line.startsWith('* ')) {\n    if (currentParagraph) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = '';\n    }\n    \n    // Clean bullet text\n    const bulletText = line.substring(2)\n      .replace(/\\*\\*(.+?)\\*\\*/g, '$1')\n      .replace(/\\*(.+?)\\*/g, '$1');\n    \n    blocks.push({\n      object: 'block',\n      type: 'bulleted_list_item',\n      bulleted_list_item: {\n        rich_text: [{ \n          type: 'text', \n          text: { content: bulletText.substring(0, 2000) } \n        }]\n      }\n    });\n  } else if (line) {\n    // Regular paragraph text\n    if ((currentParagraph + '\\n' + line).length > 1900) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = line;\n    } else {\n      currentParagraph += (currentParagraph ? '\\n' : '') + line;\n    }\n  } else {\n    // Empty line - flush paragraph\n    if (currentParagraph) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = '';\n    }\n  }\n  \n  i++;\n}\n\n// Flush remaining paragraph\nif (currentParagraph) {\n  blocks.push(paragraph(currentParagraph));\n}\n\n// Notion has a limit of 100 blocks per request\nconst firstBatch = blocks.slice(0, 100);\n\nconst notionPayload = {\n  parent: {\n    database_id: \"YOUR-ICP-DATABASE-ID-HERE\"\n  },\n  properties: {\n    Name: {\n      title: [{\n        text: {\n          content: formatData.title || 'ICP Discovery Report'\n        }\n      }]\n    }\n  },\n  children: firstBatch\n};\n\nreturn { notionPayload };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2784,
+        176
+      ],
+      "id": "ac1f31db-6af7-412c-be53-60a4031c3775",
+      "name": "Prepare Notion Blocks"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.notion.com/v1/pages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_NOTION_TOKEN_HERE"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.notionPayload }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2992,
+        176
+      ],
+      "id": "000f092c-3382-46fd-a782-064574adf2b8",
+      "name": "Notion: Create ICP Report"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Airtable Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Status: ICP Discovery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Apify: Get Reddit Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Status: ICP Discovery": {
+      "main": [
+        [
+          {
+            "node": "Extract Form Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Form Data": {
+      "main": [
+        [
+          {
+            "node": "Build Reddit Search Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Reddit Search Query": {
+      "main": [
+        [
+          {
+            "node": "Apify: Start Reddit Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify: Start Reddit Scraper": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify: Get Reddit Results": {
+      "main": [
+        [
+          {
+            "node": "Limit Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit Posts": {
+      "main": [
+        [
+          {
+            "node": "Combine Reddit Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Reddit Posts": {
+      "main": [
+        [
+          {
+            "node": "Build ICP Analysis Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build ICP Analysis Prompt": {
+      "main": [
+        [
+          {
+            "node": "Claude: Analyze ICPs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude: Analyze ICPs": {
+      "main": [
+        [
+          {
+            "node": "Extract & Format Report Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract & Format Report Data": {
+      "main": [
+        [
+          {
+            "node": "Prepare Notion Blocks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Notion Blocks": {
+      "main": [
+        [
+          {
+            "node": "Notion: Create ICP Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notion: Create ICP Report": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d0a119e9-c9ef-4d39-8b15-990d520c03c2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "24b80082f28a27303de2ce4b9c0d0532a44e2389a057033a528e242c5a74d6a7"
+  },
+  "id": "jMnvlCgrEcTw4EBy",
+  "tags": []
+}
