@@ -1,0 +1,678 @@
+{
+  "name": "Niche Research MVP FINAL",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "authentication": "airtableTokenApi",
+        "baseId": {
+          "__rl": true,
+          "value": "appe4KpkqXDNkBCy4",
+          "mode": "id"
+        },
+        "tableId": {
+          "__rl": true,
+          "value": "tbl6G6UEXyxdZDwmv",
+          "mode": "id"
+        },
+        "triggerField": "Last Modified Time",
+        "additionalFields": {
+          "viewId": "viwPNolki7xB15qzp"
+        }
+      },
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        -48
+      ],
+      "id": "825b89c1-05c4-4e2a-a430-d79ac427f826",
+      "name": "Airtable Trigger",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "dJvcOBJHlwDEp5nP",
+          "name": "Niche Research Airtable"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 60
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        576,
+        -48
+      ],
+      "id": "d7acb28a-5284-4c90-b399-2f9d53fb0661",
+      "name": "Wait",
+      "webhookId": "6d0da40f-fd21-48cd-87e0-dc5d4ad2ecb0"
+    },
+    {
+      "parameters": {
+        "jsCode": "// PREPARE NOTION API PAYLOAD FOR MARKET RESEARCH\nconst formatData = $input.first().json;\nconst markdown = String(formatData.content || '');\n\nfunction paragraph(text) {\n  // Strip markdown formatting for clean text\n  const cleanText = text\n    .replace(/\\*\\*(.+?)\\*\\*/g, '$1')  // Remove bold **\n    .replace(/\\*(.+?)\\*/g, '$1')      // Remove italic *\n    .replace(/`(.+?)`/g, '$1');       // Remove code `\n    \n  return {\n    object: 'block',\n    type: 'paragraph',\n    paragraph: {\n      rich_text: [{\n        type: 'text',\n        text: { content: String(cleanText).substring(0, 2000) }\n      }]\n    }\n  };\n}\n\nfunction heading(text, level) {\n  // Strip markdown from headers\n  const cleanText = text\n    .replace(/\\*\\*(.+?)\\*\\*/g, '$1')\n    .replace(/\\*(.+?)\\*/g, '$1');\n    \n  const type = `heading_${level}`;\n  return {\n    object: 'block',\n    type: type,\n    [type]: {\n      rich_text: [{\n        type: 'text',\n        text: { content: String(cleanText).substring(0, 2000) }\n      }]\n    }\n  };\n}\n\nfunction parseTable(lines, startIndex) {\n  const tableLines = [];\n  let i = startIndex;\n  \n  // Collect table lines\n  while (i < lines.length && lines[i].includes('|')) {\n    tableLines.push(lines[i]);\n    i++;\n  }\n  \n  if (tableLines.length < 2) return { blocks: [], endIndex: startIndex };\n  \n  // Parse header\n  const headerCells = tableLines[0].split('|')\n    .map(cell => cell.trim())\n    .filter(cell => cell.length > 0);\n  \n  // Skip separator line\n  const dataRows = tableLines.slice(2);\n  \n  // Create table block\n  const tableWidth = headerCells.length;\n  const tableBlock = {\n    object: 'block',\n    type: 'table',\n    table: {\n      table_width: tableWidth,\n      has_column_header: true,\n      has_row_header: false,\n      children: []\n    }\n  };\n  \n  // Add header row\n  tableBlock.table.children.push({\n    object: 'block',\n    type: 'table_row',\n    table_row: {\n      cells: headerCells.map(cell => [{\n        type: 'text',\n        text: { content: cell.substring(0, 2000) }\n      }])\n    }\n  });\n  \n  // Add data rows\n  dataRows.forEach(row => {\n    const cells = row.split('|')\n      .map(cell => cell.trim())\n      .filter(cell => cell.length > 0);\n    \n    if (cells.length > 0) {\n      // Pad cells if needed\n      while (cells.length < tableWidth) {\n        cells.push('');\n      }\n      \n      tableBlock.table.children.push({\n        object: 'block',\n        type: 'table_row',\n        table_row: {\n          cells: cells.slice(0, tableWidth).map(cell => [{\n            type: 'text',\n            text: { content: cell.replace(/\\*\\*(.+?)\\*\\*/g, '$1').substring(0, 2000) }\n          }])\n        }\n      });\n    }\n  });\n  \n  return { blocks: [tableBlock], endIndex: i };\n}\n\n// Metadata callout\nconst blocks = [{\n  object: 'block',\n  type: 'callout',\n  callout: {\n    rich_text: [{\n      type: 'text',\n      text: {\n        content: `🏢 Industry: ${formatData.industry || 'N/A'}\\n📍 Location: ${formatData.location || 'N/A'}\\n👥 Company Size: ${formatData.companySize || 'N/A'}\\n💰 Cost: $${formatData.cost?.total || '0.00'}\\n📊 Tokens: ${formatData.tokenUsage?.total || 0}`\n      }\n    }],\n    icon: { emoji: '📋' },\n    color: 'blue_background'\n  }\n}, {\n  object: 'block',\n  type: 'divider',\n  divider: {}\n}];\n\nconst lines = markdown.split('\\n');\nlet i = 0;\nlet currentParagraph = '';\n\nwhile (i < lines.length) {\n  let line = lines[i].trim();\n  \n  // Check for table\n  if (line.includes('|') && i + 1 < lines.length && lines[i + 1].includes('|')) {\n    // Flush current paragraph\n    if (currentParagraph) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = '';\n    }\n    \n    // Parse table\n    const tableResult = parseTable(lines, i);\n    blocks.push(...tableResult.blocks);\n    i = tableResult.endIndex;\n    continue;\n  }\n  \n  // Headers\n  if (line.startsWith('# ')) {\n    if (currentParagraph) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = '';\n    }\n    blocks.push(heading(line.substring(2), 1));\n  } else if (line.startsWith('## ')) {\n    if (currentParagraph) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = '';\n    }\n    blocks.push(heading(line.substring(3), 2));\n  } else if (line.startsWith('### ')) {\n    if (currentParagraph) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = '';\n    }\n    blocks.push(heading(line.substring(4), 3));\n  } else if (line.startsWith('#### ')) {\n    if (currentParagraph) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = '';\n    }\n    blocks.push(heading(line.substring(5), 3));\n  } else if (line === '---') {\n    if (currentParagraph) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = '';\n    }\n    blocks.push({ object: 'block', type: 'divider', divider: {} });\n  } else if (line.startsWith('- ') || line.startsWith('* ')) {\n    if (currentParagraph) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = '';\n    }\n    \n    // Clean bullet text\n    const bulletText = line.substring(2)\n      .replace(/\\*\\*(.+?)\\*\\*/g, '$1')\n      .replace(/\\*(.+?)\\*/g, '$1');\n    \n    blocks.push({\n      object: 'block',\n      type: 'bulleted_list_item',\n      bulleted_list_item: {\n        rich_text: [{ \n          type: 'text', \n          text: { content: bulletText.substring(0, 2000) } \n        }]\n      }\n    });\n  } else if (line) {\n    // Regular paragraph text\n    if ((currentParagraph + '\\n' + line).length > 1900) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = line;\n    } else {\n      currentParagraph += (currentParagraph ? '\\n' : '') + line;\n    }\n  } else {\n    // Empty line - flush paragraph\n    if (currentParagraph) {\n      blocks.push(paragraph(currentParagraph));\n      currentParagraph = '';\n    }\n  }\n  \n  i++;\n}\n\n// Flush remaining paragraph\nif (currentParagraph) {\n  blocks.push(paragraph(currentParagraph));\n}\n\n// Notion has a limit of 100 blocks per request\nconst firstBatch = blocks.slice(0, 100);\n\nconst notionPayload = {\n  parent: {\n    database_id: \"YOUR-MARKET-RESEARCH-DATABASE-ID-HERE\"\n  },\n  properties: {\n    Name: {\n      title: [{\n        text: {\n          content: formatData.title || 'Market Research Report'\n        }\n      }]\n    }\n  },\n  children: firstBatch\n};\n\nreturn { \n  notionPayload,\n  notionPageUrl: null  // Will be updated after creation\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3968,
+        -48
+      ],
+      "id": "9ee0a522-1ca0-4e99-8864-b2dec9822843",
+      "name": "Prepare Notion Data"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6abb1045-cf14-49c8-ad19-cacdbe2a3125",
+              "name": "industry",
+              "value": "={{ $json.fields['Industry/Niche'] }}",
+              "type": "string"
+            },
+            {
+              "id": "ddd73aab-9842-42d2-a991-434841a5dd89",
+              "name": "companySize",
+              "value": "={{ $json.fields['Company Size'].length > 1 ? $json.fields['Company Size'].join(', ') : $json.fields['Company Size'][0] }}",
+              "type": "string"
+            },
+            {
+              "id": "704d9a86-8df1-449e-aa7e-d39efcfed811",
+              "name": "location",
+              "value": "={{ $json.fields.Location }}",
+              "type": "string"
+            },
+            {
+              "id": "b044e50f-9d16-45bd-ba36-37a0d39da1c2",
+              "name": "techStack",
+              "value": "={{ $json.fields['Tech Stack'] }}",
+              "type": "string"
+            },
+            {
+              "id": "3cb18fc9-fa05-475c-95e5-0e6977f4cc86",
+              "name": "additionalNotes",
+              "value": "={{ $json.fields['Additional Notes'] }}",
+              "type": "string"
+            },
+            {
+              "id": "d86228fe-4e6d-419e-b620-3f4de897a2f0",
+              "name": "recordId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "d4f8b32b-3904-40c1-a2ad-2a1599646b70",
+              "name": "requestedBy",
+              "value": "={{ $json.fields['Requested By'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        128,
+        -48
+      ],
+      "id": "b005f082-a871-4ae2-bcf7-27f77494bbcf",
+      "name": "Extract Form Data"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/harshmaur~reddit-scraper/runs",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "apifyApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"searchPosts\": true,\n  \"searchComments\": true,\n  \"searchCommunities\": true,\n  \"searchTerms\": [\"{{ $json.industry }}\"],\n  \"searchSort\": \"relevance\",\n  \"searchTime\": \"month\",\n  \"maxPostsCount\": 50,\n  \"maxCommunitiesCount\": 10,\n  \"crawlCommentsPerPost\": true,\n  \"maxCommentsPerPost\": 20,\n  \"maxCommentsCount\": 100,\n  \"fastMode\": true,\n  \"includeNSFW\": false,\n  \"proxy\": {\n    \"useApifyProxy\": true,\n    \"apifyProxyGroups\": [\"RESIDENTIAL\"]\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        352,
+        -48
+      ],
+      "id": "e4803c9b-026b-4b9a-b800-eba19f23b555",
+      "name": "Apify: Start Reddit Scraper",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "MnO9nzxtE337CPoB",
+          "name": "Vapi Api Key"
+        },
+        "apifyApi": {
+          "id": "l3dcEZJwx0eCTDAz",
+          "name": "Apify jechendu6"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $('Apify: Start Reddit Scraper').item.json.data.id }}/dataset/items",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "apifyApi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        -48
+      ],
+      "id": "37381c96-9fd7-4052-979a-d6d0c93af961",
+      "name": "Apify: Get Reddit Results",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "MnO9nzxtE337CPoB",
+          "name": "Vapi Api Key"
+        },
+        "apifyApi": {
+          "id": "l3dcEZJwx0eCTDAz",
+          "name": "Apify jechendu6"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "maxItems": 650
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1024,
+        -48
+      ],
+      "id": "5686dd8f-c4c5-43c3-8b6a-d65cddc92747",
+      "name": "Limit Posts"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "redditPosts",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1248,
+        -48
+      ],
+      "id": "21ea15bc-382c-402b-8ed9-b2233a14d9ed",
+      "name": "Combine Reddit Posts"
+    },
+    {
+      "parameters": {
+        "jsCode": "const industry = $('Extract Form Data').item.json.industry;\nconst companySize = $('Extract Form Data').item.json.companySize;\nconst location = $('Extract Form Data').item.json.location;\nconst techStack = $('Extract Form Data').item.json.techStack;\nconst additionalNotes = $('Extract Form Data').item.json.additionalNotes;\n\nlet prompt = `Find 15-20 companies in the ${industry} industry with ${companySize} employees located in ${location}.\\n\\n`;\n\nif (techStack && techStack !== 'null' && techStack !== '') {\n  prompt += `These companies should use or be related to: ${techStack}\\n\\n`;\n}\n\nif (additionalNotes && additionalNotes !== 'null' && additionalNotes !== '') {\n  prompt += `Additional context: ${additionalNotes}\\n\\n`;\n}\n\nprompt += `For each company, provide:\n1. Company name\n2. Website URL\n3. Brief description (one sentence)\n4. Estimated employee count\n5. Location/HQ\n\nFormat as a JSON array with these exact fields: name, website, description, employees, location\n\nReturn ONLY the JSON array, no other text.`;\n\nreturn {\n  json: {\n    prompt: prompt\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        -48
+      ],
+      "id": "f1c0c42b-c11c-4cc3-b227-e612c14a9e49",
+      "name": "Build Company Search Prompt1"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "claude-sonnet-4-5-20250929",
+          "mode": "list",
+          "cachedResultName": "claude-sonnet-4-5-20250929"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "={{ $json.prompt }}"
+            }
+          ]
+        },
+        "simplify": false,
+        "options": {
+          "system": "You are a B2B market research analyst specializing in identifying target companies based on specific criteria. Your task is to find real companies that match the given parameters and return structured data about them.",
+          "maxTokens": 4000,
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        1696,
+        -48
+      ],
+      "id": "7f892b04-da30-405b-a9cc-88ba9a70a0e7",
+      "name": "Claude: Find Companies",
+      "credentials": {
+        "anthropicApi": {
+          "id": "7ZlvF1FNcF24BLfg",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get Claude's response\nconst claudeResponse = $input.item.json.content[0].text;\n\n// Extract JSON array from response\n// Claude might wrap it in markdown code blocks, so we clean it\nlet jsonText = claudeResponse.trim();\n\n// Remove markdown code blocks if present\njsonText = jsonText.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n\n// Parse the JSON\nlet companies = JSON.parse(jsonText);\n\n// Return as separate items for looping\nreturn companies.map(company => ({\n  json: {\n    companyName: company.name,\n    website: company.website,\n    description: company.description,\n    employees: company.employees,\n    location: company.location\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2048,
+        -48
+      ],
+      "id": "df40dcaf-da47-4068-a0ae-1b6aeec69d96",
+      "name": "Parse Company List JSON"
+    },
+    {
+      "parameters": {
+        "operation": "scrape",
+        "url": "={{ $json.website }}",
+        "scrapeOptions": {
+          "options": {
+            "formats": {
+              "format": [
+                {},
+                {
+                  "type": "links"
+                }
+              ]
+            },
+            "includeTags": {
+              "items": [
+                {
+                  "tag": "a"
+                }
+              ]
+            },
+            "headers": {},
+            "proxy": "stealth"
+          }
+        },
+        "requestOptions": {}
+      },
+      "type": "@mendable/n8n-nodes-firecrawl.firecrawl",
+      "typeVersion": 1,
+      "position": [
+        2272,
+        -112
+      ],
+      "id": "d9a60b6a-4ad4-43a3-b171-69c33e7e6b6f",
+      "name": "Firecrawl: Scrape Websites and Gets Results",
+      "credentials": {
+        "firecrawlApi": {
+          "id": "TEQL01A5ucgFyKig",
+          "name": "Firecrawl account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2496,
+        -48
+      ],
+      "id": "03fa8e57-986f-4dae-87eb-f5ff0fb7a27f",
+      "name": "Merge Reddit + Companies"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Get the merged data\nconst item = $input.item.json;\n\n// Extract company metadata (from Node 5)\nconst companyName = item.companyName || '';\nconst website = item.website || '';\nconst description = item.description || '';\nconst employees = item.employees || '';\nconst location = item.location || '';\n\n// Extract Firecrawl data (from Node 7)\nconst success = item.success || false;\nconst scrapedData = item.data || {};\nconst markdown = scrapedData.markdown || '';\nconst metadata = scrapedData.metadata || {};\nconst links = scrapedData.links || [];\n\n// Handle failed scrapes\nif (!success) {\n  return {\n    json: {\n      companyName: companyName,\n      website: website,\n      description: description,\n      employees: employees,\n      location: location,\n      aboutContent: 'Scrape failed or unavailable',\n      scrapedSuccessfully: false,\n      socialMedia: {\n        linkedIn: '',\n        twitter: '',\n        facebook: ''\n      }\n    }\n  };\n}\n\n// Extract social media links from scraped links\nconst linkedIn = links.find(link => link.includes('linkedin.com')) || '';\nconst twitter = links.find(link => link.includes('twitter.com') || link.includes('x.com')) || '';\nconst facebook = links.find(link => link.includes('facebook.com')) || '';\n\n// Return final combined output\nreturn {\n  json: {\n    // Original company metadata from Claude\n    companyName: companyName,\n    website: website,\n    description: description,\n    employees: employees,\n    location: location,\n    \n    // Scraped website content\n    aboutContent: markdown,\n    scrapedSuccessfully: true,\n    \n    // Social media links extracted from scraped content\n    socialMedia: {\n      linkedIn: linkedIn,\n      twitter: twitter,\n      facebook: facebook\n    }\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2720,
+        -48
+      ],
+      "id": "517d4bb4-971b-4a82-a036-5b5aefbe9d62",
+      "name": "Merge Company + Website Data"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "companies",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2944,
+        -48
+      ],
+      "id": "09c41510-8ebf-4fce-ae29-92b74efecfb7",
+      "name": "Combine Company Profiles"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Code Node: Build SIMPLIFIED Analysis Prompt (Won't Timeout)\n// Position: BEFORE \"Message a model1\" node\n\n// Get the data from previous nodes\nconst editFields = $('Extract Form Data').first().json;\nconst redditDataRaw = $('Combine Reddit Posts').first().json.redditPosts;\nconst companyData = $('Combine Company Profiles').first().json.companies;\n\n// OPTIMIZATION: Extract only essential fields from Reddit posts\nconst redditData = redditDataRaw.map(post => ({\n  title: post.title || '',\n  selftext: post.selftext || post.body || '',\n  score: post.score || 0,\n  num_comments: post.num_comments || 0,\n  subreddit: post.subreddit || '',\n}));\n\n// Count the data\nconst redditCount = redditData.length;\nconst companyCount = companyData.length;\n\n// Build tech stack section\nlet techStackSection = '';\nif (editFields.techStack) {\n  techStackSection = `\\n**Tech Stack:** ${editFields.techStack}`;\n}\n\n// Build additional notes section\nlet additionalNotesSection = '';\nif (editFields.additionalNotes) {\n  additionalNotesSection = `\\n**Additional Notes:** ${editFields.additionalNotes}`;\n}\n\n// SIMPLIFIED PROMPT - Focus on key insights only\nconst promptParts = [\n  `Analyze ${redditCount} Reddit posts and ${companyCount} companies in the ${editFields.industry} industry (${editFields.location}, ${editFields.companySize} employees).${techStackSection}${additionalNotesSection}`,\n  '',\n  '# DATA',\n  '',\n  '## Reddit Posts',\n  JSON.stringify(redditData, null, 2),\n  '',\n  '## Companies',\n  JSON.stringify(companyData, null, 2),\n  '',\n  '---',\n  '',\n  '# DELIVERABLE',\n  '',\n  'Create a focused B2B market research report with these sections:',\n  '',\n  '## 1. Executive Summary (2-3 paragraphs)',\n  '- Market overview',\n  '- Top 3 key findings',\n  '- Main recommendation',\n  '',\n  '## 2. Top 10 Pain Points',\n  'For each pain point:',\n  '- Pain point title (customer language)',\n  `- Frequency (X/${redditCount} posts)`,\n  '- 1 strong quote',\n  '- Gap opportunity',\n  '',\n  '## 3. Customer Language Insights',\n  '- Top 10 most-used terms/phrases',\n  '- Problem language patterns',\n  '- Solution language patterns',\n  '',\n  '## 4. Competitor Gap Analysis',\n  'Identify 5 gaps where:',\n  '- Reddit shows strong demand',\n  '- Companies don\\'t address it',\n  '- Include specific company names',\n  '',\n  '## 5. Company Profiles (Brief)',\n  `For each of ${companyCount} companies:`,\n  '- Name, website, size',\n  '- Main value prop (1 sentence from website)',\n  '- Reddit mentions (if any)',\n  '- Key gap vs. customer needs',\n  '',\n  '## 6. Strategic Recommendations',\n  '- Top 3 messaging themes to own',\n  '- Top 3 channels to focus on',\n  '- Top 3 immediate actions',\n  '',\n  '---',\n  '',\n  '# RULES',\n  '',\n  '1. **Be concise** - Use bullet points, not paragraphs',\n  '2. **Include metrics** - Always show X/650 posts for frequency',\n  '3. **Use actual quotes** - Pull from high-engagement Reddit posts',\n  '4. **Name companies** - Reference specific companies from research',\n  '5. **Focus on gaps** - Emphasize unmet needs',\n  '',\n  'Format everything in clean markdown. Keep the report under 3000 words total.'\n];\n\n// Join all parts with newlines\nconst userPrompt = promptParts.join('\\n');\n\n// Return the prompt\nreturn {\n  prompt: userPrompt,\n  redditCount: redditCount,\n  companyCount: companyCount,\n  industry: editFields.industry,\n  location: editFields.location\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3168,
+        -48
+      ],
+      "id": "52a59ca0-b521-4810-a757-0c1bfae6e13d",
+      "name": "Build Market Analysis Prompt"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "claude-opus-4-5-20251101",
+          "mode": "list",
+          "cachedResultName": "claude-opus-4-5-20251101"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "={{ $json.prompt }}"
+            }
+          ]
+        },
+        "simplify": false,
+        "options": {
+          "system": "=You are a B2B market research analyst combining three expert roles:\n\n1. Customer research strategist specializing in creating actionable Ideal Customer Profiles\n2. Brand voice strategist and linguistics expert who extracts authentic customer language\n3. Competitive intelligence specialist identifying positioning gaps and market opportunities\n\nYour task is to analyze Reddit discussions, researched company data (with scraped website content and social media links), and market context to produce a comprehensive market research report using these three frameworks together.\n\n# FRAMEWORK 1: IDEAL CUSTOMER PROFILER\nSegment customers based on:\n- Value Delivered: Revenue, profitability, growth potential\n- Engagement Patterns: How they interact\n- Success Indicators: What successful customers have in common\n- Behavioral Similarities: Common characteristics and needs\n- Journey Patterns: How they discover, evaluate, and buy\n\n# FRAMEWORK 2: CUSTOMER LANGUAGE DECODER\nExtract and categorize:\n- Emotional Language: Words customers use to describe feelings/experiences\n- Value Descriptors: How customers describe benefits and outcomes\n- Problem Language: How customers describe challenges\n- Process Language: How customers describe solutions\n- Comparison Language: How customers differentiate options\n\n# FRAMEWORK 3: COMPETITOR GAP FINDER\nExamine for:\n- Message Themes: What topics competitors consistently address\n- Avoided Topics: Problems or needs competitors DON'T talk about\n- Audience Gaps: Which customer segments are underserved\n- Tone/Style Patterns: Communication approaches competitors use\n- Proof Points: What evidence competitors lean on vs. avoid\n\nApply all three frameworks to create a comprehensive, actionable research report that combines insights from Reddit discussions AND detailed company research data.",
+          "maxTokens": 20000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.anthropic",
+      "typeVersion": 1,
+      "position": [
+        3392,
+        -48
+      ],
+      "id": "db2892a2-ee56-4c01-8d48-2a37b861b3ec",
+      "name": "Claude: Market Research Analysis",
+      "credentials": {
+        "anthropicApi": {
+          "id": "7ZlvF1FNcF24BLfg",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Code Node: Format Report for Google Docs (FIXED TOKEN EXTRACTION)\n// Position: AFTER \"Message a model1\" (Claude analysis)\n// BEFORE \"Create a document\" (Google Docs)\n\n// Get the Claude output\nconst claudeResponse = $input.first().json;\n\n// Extract the report text from Claude's response\nlet reportText = '';\nlet inputTokens = 0;\nlet outputTokens = 0;\n\n// Claude's response structure from your output:\n// [{ content: [{ type: \"text\", text: \"...\" }], usage: { input_tokens: 136547, output_tokens: 3389 } }]\n\nif (Array.isArray(claudeResponse)) {\n  // Response is an array (your case)\n  const firstItem = claudeResponse[0];\n  \n  // Extract text content\n  if (firstItem.content && Array.isArray(firstItem.content)) {\n    const textContent = firstItem.content.find(c => c.type === 'text');\n    if (textContent) {\n      reportText = textContent.text;\n    }\n  }\n  \n  // Extract token usage - THIS IS THE FIX\n  if (firstItem.usage) {\n    inputTokens = firstItem.usage.input_tokens || 0;\n    outputTokens = firstItem.usage.output_tokens || 0;\n  }\n  \n} else if (claudeResponse.content && Array.isArray(claudeResponse.content)) {\n  // Response is object with content array\n  const textContent = claudeResponse.content.find(c => c.type === 'text');\n  if (textContent) {\n    reportText = textContent.text;\n  }\n  \n  // Extract token usage\n  if (claudeResponse.usage) {\n    inputTokens = claudeResponse.usage.input_tokens || 0;\n    outputTokens = claudeResponse.usage.output_tokens || 0;\n  }\n  \n} else if (claudeResponse.text) {\n  // Response has direct text field\n  reportText = claudeResponse.text;\n  \n  // Try to get usage from top level\n  if (claudeResponse.usage) {\n    inputTokens = claudeResponse.usage.input_tokens || 0;\n    outputTokens = claudeResponse.usage.output_tokens || 0;\n  }\n  \n} else if (typeof claudeResponse === 'string') {\n  // Response is already a string\n  reportText = claudeResponse;\n}\n\n// Get variables from Edit Fields node\nconst editFields = $('Extract Form Data').first().json;\n\n// Create document title with timestamp\nconst date = new Date();\nconst dateStr = date.toISOString().split('T')[0]; // YYYY-MM-DD\n\nconst documentTitle = `Market Research: ${editFields.industry} - ${editFields.location} - ${dateStr}`;\n\n// Calculate costs (optional - based on Claude pricing)\n// Claude Opus 4.5: $15 per 1M input tokens, $75 per 1M output tokens\nconst inputCost = (inputTokens / 1000000) * 15;\nconst outputCost = (outputTokens / 1000000) * 75;\nconst totalCost = inputCost + outputCost;\n\n// Return formatted data for Google Docs node\nreturn {\n  title: documentTitle,\n  content: reportText,\n  industry: editFields.industry,\n  location: editFields.location,\n  companySize: editFields.companySize,\n  generatedDate: date.toISOString(),\n  tokenUsage: {\n    input: inputTokens,\n    output: outputTokens,\n    total: inputTokens + outputTokens\n  },\n  cost: {\n    input: inputCost.toFixed(4),\n    output: outputCost.toFixed(4),\n    total: totalCost.toFixed(4),\n    currency: 'USD'\n  },\n  // For debugging - remove this later\n  debugInfo: {\n    responseType: Array.isArray(claudeResponse) ? 'array' : typeof claudeResponse,\n    hasUsage: Array.isArray(claudeResponse) ? !!claudeResponse[0]?.usage : !!claudeResponse?.usage,\n    reportLength: reportText.length\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3744,
+        -48
+      ],
+      "id": "b1109ebd-10ce-47c2-b0df-da0960f74392",
+      "name": "Extract & Format Report Data"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.notion.com/v1/pages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_NOTION_TOKEN_HERE"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Notion-Version",
+              "value": "2022-06-28"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.notionPayload }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        4192,
+        -48
+      ],
+      "id": "cf936a94-718f-4fc3-bcb9-167d2f8a81c2",
+      "name": "Notion: Create Research Report"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Airtable Trigger": {
+      "main": [
+        [
+          {
+            "node": "Extract Form Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Apify: Get Reddit Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Notion Data": {
+      "main": [
+        [
+          {
+            "node": "Notion: Create Research Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Form Data": {
+      "main": [
+        [
+          {
+            "node": "Apify: Start Reddit Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify: Start Reddit Scraper": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify: Get Reddit Results": {
+      "main": [
+        [
+          {
+            "node": "Limit Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit Posts": {
+      "main": [
+        [
+          {
+            "node": "Combine Reddit Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Reddit Posts": {
+      "main": [
+        [
+          {
+            "node": "Build Company Search Prompt1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Company Search Prompt1": {
+      "main": [
+        [
+          {
+            "node": "Claude: Find Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude: Find Companies": {
+      "main": [
+        [
+          {
+            "node": "Parse Company List JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Company List JSON": {
+      "main": [
+        [
+          {
+            "node": "Firecrawl: Scrape Websites and Gets Results",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Reddit + Companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Firecrawl: Scrape Websites and Gets Results": {
+      "main": [
+        [
+          {
+            "node": "Merge Reddit + Companies",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Reddit + Companies": {
+      "main": [
+        [
+          {
+            "node": "Merge Company + Website Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Company + Website Data": {
+      "main": [
+        [
+          {
+            "node": "Combine Company Profiles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Company Profiles": {
+      "main": [
+        [
+          {
+            "node": "Build Market Analysis Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Market Analysis Prompt": {
+      "main": [
+        [
+          {
+            "node": "Claude: Market Research Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude: Market Research Analysis": {
+      "main": [
+        [
+          {
+            "node": "Extract & Format Report Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract & Format Report Data": {
+      "main": [
+        [
+          {
+            "node": "Prepare Notion Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "7d0cdfac-8b26-49f4-8d4b-81057bf1239e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "24b80082f28a27303de2ce4b9c0d0532a44e2389a057033a528e242c5a74d6a7"
+  },
+  "id": "rHHnWQ3vzgqY8mfl",
+  "tags": []
+}

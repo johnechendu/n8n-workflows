@@ -1,0 +1,1219 @@
+{
+  "name": "Intelligent Re-engagement System v2.0",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "reengagement-v2",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1760,
+        384
+      ],
+      "id": "5120fbe3-3e84-4751-bf03-9b0f48c73f0b",
+      "name": "Webhook: Lead Status Update",
+      "webhookId": "reengagement-v2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "status-check",
+              "leftValue": "={{ $json.body.event.data.status_label }}",
+              "rightValue": "Re-Engage",
+              "operator": {
+                "type": "string",
+                "operation": "contains",
+                "name": "filter.operator.contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1536,
+        384
+      ],
+      "id": "b6ceccd4-f6c0-43d4-a9ec-7ed261d32486",
+      "name": "IF: Status = Re-engage?"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -1312,
+        480
+      ],
+      "id": "6aebbac0-9b9e-4c0a-a3aa-3341fd556cb9",
+      "name": "NoOp: Stop"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "HZVzbdNTMXwZUJyZ",
+          "mode": "list",
+          "cachedResultName": "Close CRM: Get Basic Lead Data From Close CRM"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "body_event_data_id": "={{ $json.body.event.data.id }}"
+          },
+          "matchingColumns": [
+            "body_event_data_id"
+          ],
+          "schema": [
+            {
+              "id": "body_event_data_id",
+              "displayName": "body_event_data_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -1312,
+        288
+      ],
+      "id": "52c3c818-1097-4693-a916-5dc0bccdba21",
+      "name": "Execute: Get CRM Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "return JSON.parse($input.first().json.contacts);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1088,
+        288
+      ],
+      "id": "acb45e4b-ec62-46dc-b14a-0df4862fd335",
+      "name": "Parse CRM Response"
+    },
+    {
+      "parameters": {
+        "url": "https://api.instantly.ai/api/v2/emails",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "search",
+              "value": "={{ $json.emails[0].email }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -864,
+        288
+      ],
+      "id": "dcd39b47-445b-4684-9a31-c4f963e1fcce",
+      "name": "Get Instantly Email Thread",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "MnO9nzxtE337CPoB",
+          "name": "Vapi Api Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format email thread into HTML for AI analysis\nconst emails = $input.first().json.data || [];\n\nfunction formatThreadAsHTML(emails) {\n  const sorted = emails.slice().sort((a, b) => {\n    const ta = a.timestamp_email ? Date.parse(a.timestamp_email) : 0;\n    const tb = b.timestamp_email ? Date.parse(b.timestamp_email) : 0;\n    return ta - tb;\n  });\n\n  const blocks = sorted.map(msg => {\n    const from = msg.from_address_email || 'Unknown';\n    const sent = msg.timestamp_email ? new Date(msg.timestamp_email).toLocaleString() : '';\n    const subject = msg.subject || '';\n    const body = msg.body?.text || msg.body?.html?.replace(/<[^>]+>/g, '') || '';\n    \n    return `<div style=\"margin:12px 0;padding:10px;border-left:3px solid #ccc;\">\n      <div><strong>From:</strong> ${from}</div>\n      <div><strong>Date:</strong> ${sent}</div>\n      <div><strong>Subject:</strong> ${subject}</div>\n      <div style=\"margin-top:8px;\">${body.substring(0, 2000)}</div>\n    </div>`;\n  });\n\n  return `<div style=\"font-family:sans-serif;font-size:14px;\">${blocks.join('<hr>')}</div>`;\n}\n\nconst emailThreadHTML = formatThreadAsHTML(emails);\nconst replyCount = emails.filter(e => !e.from_address_email?.includes('your-domain')).length;\n\nreturn [{\n  json: {\n    email_thread_html: emailThreadHTML,\n    email_thread_raw: emails,\n    reply_count: replyCount,\n    total_emails: emails.length\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        288
+      ],
+      "id": "bfda483d-cefa-457a-8b3b-f32292bd20ba",
+      "name": "Format Email Thread"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Merge lead data from CRM and Instantly\nconst webhookData = $('Webhook: Lead Status Update').first().json;\nconst crmData = $('Parse CRM Response').first().json;\nconst emailData = $input.first().json;\n\nreturn [{\n  json: {\n    timestamp: new Date().toISOString(),\n    close_lead_id: webhookData.body.event.data.id,\n    contact_email: crmData.emails?.[0]?.email || '',\n    first_name: (crmData.name?.split(' ')[0]) || '',\n    last_name: (crmData.name?.split(' ').slice(1).join(' ')) || '',\n    company: webhookData.body.event.data.display_name || '',\n    title: crmData.title || '',\n    website: webhookData.body.event.data.url || '',\n    linkedin_url: crmData.integration_links?.[0]?.url || '',\n    original_campaign: webhookData.body.event.data['custom.cf_LZLuyGNdes1m7Kp6hi71uoZWVDg3Mc3ReMrOyOYpHSr'] || '',\n    email_thread_html: emailData.email_thread_html,\n    email_thread_raw: emailData.email_thread_raw,\n    reply_count: emailData.reply_count,\n    total_emails: emailData.total_emails,\n    instantly_campaign_id: emailData.email_thread_raw?.[0]?.campaign_id || ''\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -416,
+        288
+      ],
+      "id": "d9bff114-15ea-4f42-bde9-5f859870ae96",
+      "name": "Merge Lead Data"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1CzA1eOfa7kw4wceNC2tq6-TZoQ4Bac40QC0tN5S-ke0",
+          "mode": "list",
+          "cachedResultName": "Re-Engage: Interested Podcast Responses"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "timestamp"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        -192,
+        288
+      ],
+      "id": "43f502cf-5902-4fa2-a264-b8ce0c3330e6",
+      "name": "Log Lead to Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "80o6s6vo6djn8Ebd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "Scrape single URL",
+        "url": "={{ $('Merge Lead Data').first().json.website }}"
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        256,
+        176
+      ],
+      "id": "6d4344cb-69ce-459d-8063-154ee497ad4b",
+      "name": "Apify: Scrape Website",
+      "credentials": {
+        "apifyApi": {
+          "id": "l3dcEZJwx0eCTDAz",
+          "name": "Apify jechendu6"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "actorId": {
+          "__rl": true,
+          "value": "LQQIXN9Othf8f7R5n",
+          "mode": "list",
+          "cachedResultName": "Linkedin Profile Posts Scraper"
+        },
+        "customBody": "={\n  \"limit\": 5,\n  \"username\": \"={{ $('Merge Lead Data').first().json.linkedin_url.substring(28).replace(/\\/$/, '') }}\",\n  \"page_number\": 1\n}",
+        "timeout": {},
+        "authentication": "apifyOAuth2Api"
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        256,
+        368
+      ],
+      "id": "d58a27d5-e76c-41c4-8447-c681d2615a43",
+      "name": "Apify: Get Last 5 LI Posts",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "li-check",
+              "leftValue": "={{ $('Merge Lead Data').first().json.linkedin_url }}",
+              "rightValue": "https://www.linkedin.com/in/",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        32,
+        464
+      ],
+      "id": "eff392aa-a6a3-4ed9-bbe9-1585a17dd6bb",
+      "name": "IF: Valid LinkedIn URL?"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        256,
+        560
+      ],
+      "id": "e3b6426d-dc0f-4c1f-8ac9-41a62a4fb237",
+      "name": "NoOp: No LinkedIn"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Merge all enrichment data\nconst leadData = $('Merge Lead Data').first().json;\n\nlet websiteData = null;\ntry {\n  websiteData = $('Apify: Scrape Website').first()?.json || null;\n} catch (e) { websiteData = null; }\n\nlet linkedinPosts = [];\ntry {\n  linkedinPosts = $('Apify: Get Last 5 LI Posts').all()?.map(i => i.json) || [];\n} catch (e) { linkedinPosts = []; }\n\nreturn [{\n  json: {\n    lead_data: leadData,\n    website_data: websiteData,\n    linkedin_posts: linkedinPosts,\n    has_website: !!websiteData?.url,\n    has_linkedin: linkedinPosts.length > 0\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        368
+      ],
+      "id": "3a765bb4-f50d-40a8-9fae-2cf9c97c04b3",
+      "name": "Merge Enrichment Data"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Score: Website Analytics (0-40 points)\nconst enrichment = $input.first().json;\nconst websiteData = enrichment.website_data || {};\n\nlet score = 0;\n\n// Has valid website (10 points)\nif (websiteData.url && websiteData.crawl?.httpStatusCode === 200) score += 10;\n\n// Has detailed metadata (10 points)\nconst metadata = websiteData.metadata || {};\nif (metadata.description) score += 3;\nif (metadata.keywords) score += 3;\nif (metadata.openGraph?.length > 0) score += 4;\n\n// Recent activity indicators (10 points)\nconst text = (websiteData.text || '').toLowerCase();\nif (text.includes('2025') || text.includes('2026') || text.includes('new') || text.includes('launch')) score += 5;\nif (text.includes('ai') || text.includes('automation') || text.includes('platform')) score += 5;\n\n// Tech stack signals (10 points)\nconst headers = metadata.headers || {};\nif (headers.server?.toLowerCase().includes('vercel') || headers.server?.toLowerCase().includes('netlify')) score += 5;\nif (text.includes('saas') || text.includes('api') || text.includes('integration')) score += 5;\n\nreturn [{ \n  json: { \n    website_score: Math.min(score, 40),\n    website_analysis: {\n      has_website: !!websiteData.url,\n      has_metadata: !!metadata.description,\n      tech_signals: score >= 20\n    }\n  } \n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        0
+      ],
+      "id": "d2b91728-7e82-49de-bb95-d6a71c84218a",
+      "name": "Score: Website Analytics"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Score: Email Engagement (0-30 points)\nconst enrichment = $('Merge Enrichment Data').first().json;\nconst leadData = enrichment.lead_data;\nconst emailThread = leadData.email_thread_raw || [];\n\nlet score = 0;\n\n// Number of replies (15 points max)\nconst replyCount = leadData.reply_count || 0;\nscore += Math.min(replyCount * 5, 15);\n\n// Response time analysis (10 points)\nif (emailThread.length >= 2) {\n  const firstSent = new Date(emailThread[0]?.timestamp_email);\n  const replies = emailThread.filter((e, i) => i > 0 && e.from_address_email);\n  if (replies.length > 0) {\n    const firstReply = new Date(replies[0].timestamp_email);\n    const hoursDiff = (firstReply - firstSent) / (1000 * 60 * 60);\n    if (hoursDiff < 24) score += 10;\n    else if (hoursDiff < 72) score += 5;\n    else score += 2;\n  }\n}\n\n// Positive language indicators (5 points)\nconst allText = emailThread.map(e => e.body?.text || '').join(' ').toLowerCase();\nif (allText.includes('interested') || allText.includes('love to') || allText.includes('sounds great') || allText.includes('excited')) score += 5;\n\nreturn [{ \n  json: { \n    email_score: Math.min(score, 30),\n    email_analysis: {\n      reply_count: replyCount,\n      has_positive_sentiment: score >= 15\n    }\n  } \n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        192
+      ],
+      "id": "7f86f60e-cea2-4eda-af68-2057dd7016c0",
+      "name": "Score: Email Engagement"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Score: LinkedIn Signals (0-20 points)\nconst enrichment = $('Merge Enrichment Data').first().json;\nconst linkedinPosts = enrichment.linkedin_posts || [];\nconst leadData = enrichment.lead_data;\n\nlet score = 0;\n\n// Has LinkedIn profile (5 points)\nif (leadData.linkedin_url && leadData.linkedin_url.includes('linkedin.com')) score += 5;\n\n// Post frequency - active posters (8 points)\nif (linkedinPosts.length >= 5) score += 8;\nelse if (linkedinPosts.length >= 3) score += 5;\nelse if (linkedinPosts.length >= 1) score += 2;\n\n// Post engagement quality (7 points)\nconst avgEngagement = linkedinPosts.reduce((sum, p) => sum + (p.likes || 0) + (p.comments || 0), 0) / (linkedinPosts.length || 1);\nif (avgEngagement > 50) score += 7;\nelse if (avgEngagement > 20) score += 4;\nelse if (avgEngagement > 5) score += 2;\n\nreturn [{ \n  json: { \n    linkedin_score: Math.min(score, 20),\n    linkedin_analysis: {\n      post_count: linkedinPosts.length,\n      avg_engagement: Math.round(avgEngagement),\n      is_active: linkedinPosts.length >= 3\n    }\n  } \n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        384
+      ],
+      "id": "407512d1-6489-42ac-a0ec-43d99e288ae0",
+      "name": "Score: LinkedIn Signals"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Score: Company Intent (0-25 points)\nconst enrichment = $('Merge Enrichment Data').first().json;\nconst webhookData = $('Webhook: Lead Status Update').first().json;\nconst leadData = enrichment.lead_data;\nconst websiteData = enrichment.website_data || {};\n\nlet score = 0;\n\n// Industry alignment (10 points)\nconst description = (webhookData.body?.event?.data?.description || '').toLowerCase();\nconst websiteText = (websiteData.text || '').toLowerCase();\nconst combined = description + ' ' + websiteText;\n\nif (combined.includes('ai') || combined.includes('automation') || combined.includes('tech')) score += 10;\nelse if (combined.includes('software') || combined.includes('saas') || combined.includes('digital')) score += 7;\nelse if (combined.includes('marketing') || combined.includes('sales') || combined.includes('agency')) score += 5;\n\n// Company size signals (8 points)\nconst customEmployees = webhookData.body?.event?.data?.['custom.cf_DBi63jYk7IljZHvgjhuQRrnACOXr6kGXxkdasjyQhid'];\nif (customEmployees && customEmployees <= 50) score += 8;\nelse if (customEmployees && customEmployees <= 200) score += 5;\nelse score += 2;\n\n// Previous engagement source (7 points)\nconst source = webhookData.body?.event?.data?.['custom.cf_0O4CMsXPurZw6eXpijAzanRYAici2V737DC7tufVNNd'] || '';\nif (source === 'Cold Emails') score += 7;\nelse if (source) score += 4;\n\nreturn [{ \n  json: { \n    company_score: Math.min(score, 25),\n    company_analysis: {\n      industry_fit: score >= 10,\n      company_size: customEmployees || 'unknown',\n      source: source\n    }\n  } \n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        576
+      ],
+      "id": "23938654-a118-483b-ba89-8592eeff3245",
+      "name": "Score: Company Intent"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Calculate Total Intent Score (0-100)\nconst websiteScore = $('Score: Website Analytics').first()?.json?.website_score || 0;\nconst emailScore = $('Score: Email Engagement').first()?.json?.email_score || 0;\nconst linkedinScore = $('Score: LinkedIn Signals').first()?.json?.linkedin_score || 0;\nconst companyScore = $('Score: Company Intent').first()?.json?.company_score || 0;\n\nconst websiteAnalysis = $('Score: Website Analytics').first()?.json?.website_analysis || {};\nconst emailAnalysis = $('Score: Email Engagement').first()?.json?.email_analysis || {};\nconst linkedinAnalysis = $('Score: LinkedIn Signals').first()?.json?.linkedin_analysis || {};\nconst companyAnalysis = $('Score: Company Intent').first()?.json?.company_analysis || {};\n\nconst totalRaw = websiteScore + emailScore + linkedinScore + companyScore; // Max 115\nconst normalizedScore = Math.round((totalRaw / 115) * 100);\n\nlet priorityTier = 'COLD';\nif (normalizedScore >= 75) priorityTier = 'HOT';\nelse if (normalizedScore >= 50) priorityTier = 'WARM';\n\nreturn [{\n  json: {\n    intent_score: normalizedScore,\n    priority_tier: priorityTier,\n    score_breakdown: {\n      website: websiteScore,\n      email: emailScore,\n      linkedin: linkedinScore,\n      company: companyScore,\n      raw_total: totalRaw,\n      max_possible: 115\n    },\n    analysis: {\n      website: websiteAnalysis,\n      email: emailAnalysis,\n      linkedin: linkedinAnalysis,\n      company: companyAnalysis\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        928,
+        288
+      ],
+      "id": "e9119a11-9321-42be-bdb0-9a1f10d3f0d6",
+      "name": "Calculate Total Intent Score"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "score-check",
+              "leftValue": "={{ $json.intent_score }}",
+              "rightValue": 50,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1152,
+        288
+      ],
+      "id": "2c938c6e-b039-41ab-a12a-ef2dde8e0b22",
+      "name": "IF: Score >= 50?"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_COMPETITOR_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Competitors",
+          "mode": "list"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1376,
+        224
+      ],
+      "id": "fc545ddf-9485-4877-a9fe-ff4b65577784",
+      "name": "Get Competitor List",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "80o6s6vo6djn8Ebd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Scan LinkedIn posts for competitor mentions\nconst enrichment = $('Merge Enrichment Data').first().json;\nconst linkedinPosts = enrichment.linkedin_posts || [];\n\n// Get competitor list from Google Sheets\nlet competitors = [];\ntry {\n  const competitorData = $('Get Competitor List').all();\n  competitors = competitorData.map(c => c.json.competitor_name?.toLowerCase()).filter(Boolean);\n} catch (e) {\n  // Default competitor list if sheet fails\n  competitors = ['hubspot', 'salesforce', 'zapier', 'outreach', 'apollo', 'lemlist', 'instantly'];\n}\n\nconst mentions = [];\nlinkedinPosts.forEach((post, idx) => {\n  const text = (post.text || post.content || '').toLowerCase();\n  competitors.forEach(comp => {\n    if (text.includes(comp)) {\n      mentions.push({\n        competitor: comp,\n        post_index: idx,\n        context: text.substring(0, 300),\n        post_date: post.date || post.timestamp\n      });\n    }\n  });\n});\n\nreturn [{\n  json: {\n    competitor_mentions: mentions,\n    has_competitor_mentions: mentions.length > 0,\n    competitors_found: [...new Set(mentions.map(m => m.competitor))],\n    total_mentions: mentions.length\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        224
+      ],
+      "id": "d727d079-f024-4847-ab6a-1a10a051bc58",
+      "name": "Scan Posts for Competitor Mentions"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Package Competitive Intelligence\nconst competitorData = $('Scan Posts for Competitor Mentions').first().json;\n\nreturn [{\n  json: {\n    competitive_intelligence: {\n      mentions: competitorData.competitor_mentions,\n      has_mentions: competitorData.has_competitor_mentions,\n      competitors_found: competitorData.competitors_found,\n      total_mentions: competitorData.total_mentions,\n      risk_level: competitorData.total_mentions > 2 ? 'high' : competitorData.total_mentions > 0 ? 'medium' : 'low',\n      recommendation: competitorData.has_competitor_mentions \n        ? `Differentiate from ${competitorData.competitors_found.join(', ')} in messaging` \n        : 'No direct competitor engagement detected'\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1824,
+        224
+      ],
+      "id": "3a8a06ea-1eba-484d-b8d0-ea1588e9f5ee",
+      "name": "Package Competitive Intelligence"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-5-20250929",
+          "cachedResultName": "Claude Sonnet 4.5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        -1760,
+        880
+      ],
+      "id": "2c20ea12-faba-4356-8332-7ecb7f25eb0f",
+      "name": "AI: Sentiment Analysis"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse sentiment analysis from Claude\nconst aiOutput = $('AI: Sentiment Analysis').first().json;\n\nlet sentiment = {\n  overall_sentiment: 'neutral',\n  urgency_level: 'medium',\n  pain_points: [],\n  interests: [],\n  objections: [],\n  recommended_tone: 'professional',\n  key_context: ''\n};\n\ntry {\n  // Handle different response formats\n  let responseText = aiOutput.message?.content || aiOutput.content || aiOutput.text || JSON.stringify(aiOutput);\n  \n  // Remove markdown code blocks if present\n  responseText = responseText.replace(/```json\\n?|\\n?```/g, '').trim();\n  \n  if (typeof responseText === 'string' && responseText.startsWith('{')) {\n    sentiment = JSON.parse(responseText);\n  }\n} catch (e) {\n  console.log('Failed to parse sentiment:', e.message);\n}\n\nreturn [{ json: { sentiment_analysis: sentiment } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1824,
+        528
+      ],
+      "id": "eb916b46-cbc8-44b1-8984-a93a2abae6c5",
+      "name": "Parse Sentiment Analysis"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Merge Intelligence Reports\nconst sentiment = $('Parse Sentiment Analysis').first()?.json?.sentiment_analysis || {};\nconst competitorIntel = $('Package Competitive Intelligence').first()?.json?.competitive_intelligence || {};\nconst intentScore = $('Calculate Total Intent Score').first()?.json || {};\n\n// Generate talk points based on intelligence\nconst talkPoints = [];\n\nif (sentiment.pain_points?.length) {\n  talkPoints.push(`Address pain point: ${sentiment.pain_points[0]}`);\n}\n\nif (competitorIntel.has_mentions && competitorIntel.competitors_found?.length) {\n  talkPoints.push(`Differentiate from: ${competitorIntel.competitors_found.join(', ')}`);\n}\n\nif (sentiment.interests?.length) {\n  talkPoints.push(`Leverage interest in: ${sentiment.interests[0]}`);\n}\n\nif (sentiment.objections?.length) {\n  talkPoints.push(`Overcome objection: ${sentiment.objections[0]}`);\n}\n\n// Determine recommended angle based on all intelligence\nlet recommendedAngle = 'value_reinforce';\nif (sentiment.overall_sentiment === 'positive' && intentScore.intent_score >= 60) {\n  recommendedAngle = 'momentum';\n} else if (sentiment.urgency_level === 'high') {\n  recommendedAngle = 'urgency';\n} else if (competitorIntel.risk_level === 'high') {\n  recommendedAngle = 'differentiation';\n}\n\nreturn [{\n  json: {\n    intelligence_report: {\n      sentiment: sentiment,\n      competitor_intel: competitorIntel,\n      talk_points: talkPoints,\n      recommended_angle: recommendedAngle,\n      recommended_tone: sentiment.recommended_tone || 'professional',\n      key_context: sentiment.key_context || '',\n      intent_score: intentScore.intent_score,\n      priority_tier: intentScore.priority_tier\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2048,
+        368
+      ],
+      "id": "fbb9bbf1-ddf9-4866-a35f-285f2f3852b8",
+      "name": "Merge Intelligence Reports"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1QgsbIEcKyry3oybGGKjrW--CUjeH_2kpT8elzqW5tQQ",
+          "mode": "list",
+          "cachedResultName": "Email Templates"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "UNFORMATTED_VALUE",
+              "date": "FORMATTED_STRING"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2272,
+        368
+      ],
+      "id": "145dd005-5327-4297-9a46-82c63faec61e",
+      "name": "Get Email Templates",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "80o6s6vo6djn8Ebd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Assemble Master Data for AI Personalization\nconst enrichment = $('Merge Enrichment Data').first().json;\nconst intel = $('Merge Intelligence Reports').first().json.intelligence_report;\nconst templates = $('Get Email Templates').all().map(item => item.json);\n\nreturn [{\n  json: {\n    lead_data: enrichment.lead_data,\n    website_content: enrichment.website_data?.text?.substring(0, 5000) || '',\n    linkedin_posts: enrichment.linkedin_posts?.map(p => p.text || p.content).join('\\n---\\n').substring(0, 3000) || '',\n    intelligence_report: intel,\n    intent_score: intel.intent_score,\n    priority_tier: intel.priority_tier,\n    all_templates: templates,\n    personalization_context: {\n      talk_points: intel.talk_points,\n      recommended_angle: intel.recommended_angle,\n      recommended_tone: intel.recommended_tone,\n      key_context: intel.key_context,\n      competitor_mentions: intel.competitor_intel?.competitors_found || []\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2496,
+        368
+      ],
+      "id": "4c32d2bd-01ac-4525-8e9a-4a125047f4f7",
+      "name": "Assemble Master Data"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert email personalizer. Generate personalized versions of ALL email templates (up to 13 steps) using the rich context below.\n\n## Lead Information:\nName: {{ $json.lead_data.first_name }} {{ $json.lead_data.last_name }}\nCompany: {{ $json.lead_data.company }}\nTitle: {{ $json.lead_data.title }}\nEmail: {{ $json.lead_data.contact_email }}\n\n## Intent Analysis:\nIntent Score: {{ $json.intent_score }}/100 ({{ $json.priority_tier }})\nRecommended Angle: {{ $json.personalization_context.recommended_angle }}\nRecommended Tone: {{ $json.personalization_context.recommended_tone }}\n\n## Intelligence Insights:\nKey Context: {{ $json.personalization_context.key_context }}\nTalk Points to Use:\n{{ $json.personalization_context.talk_points.map((tp, i) => `${i+1}. ${tp}`).join('\\n') }}\n\nCompetitors Mentioned: {{ $json.personalization_context.competitor_mentions.join(', ') || 'None' }}\n\n## Enrichment Data:\nWebsite Content: {{ $json.website_content.substring(0, 2000) }}\n\nEmail History: {{ $json.lead_data.email_thread_html.substring(0, 2000) }}\n\nLinkedIn Activity: {{ $json.linkedin_posts.substring(0, 1500) }}\n\n## Templates to Personalize:\n{{ $json.all_templates.map(t => `Step ${t.step_number} (delay: ${t.days_delay} days):\\nSubject: ${t.subject_template}\\nBody: ${t.body_template}`).join('\\n\\n---\\n\\n') }}\n\n## Instructions:\n1. Generate personalized versions for ALL template steps provided\n2. Use the intelligence insights to personalize angle and tone\n3. Reference specific details from their website or LinkedIn when relevant\n4. If competitors are mentioned, subtly differentiate your value proposition\n5. Adjust urgency based on intent score (higher score = more direct CTA)\n6. Address any talk points naturally in the email flow\n7. Keep emails concise but personal\n\nIMPORTANT: Output ONLY a valid JSON array with this exact format:\n[{\"step_number\": 1, \"days_delay\": X, \"personalized_subject\": \"...\", \"personalized_body\": \"...\"}]\n\nDo not include any other text, markdown, or explanation.",
+        "options": {
+          "systemMessage": "You are an expert B2B email copywriter specializing in re-engagement campaigns. You write emails that are personal, relevant, and drive action. Always output valid JSON arrays."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        2720,
+        368
+      ],
+      "id": "a3c3e24f-0f72-4ffe-94d3-4b00b893465a",
+      "name": "AI Agent: Generate 13 Emails"
+    },
+    {
+      "parameters": {
+        "model": "claude-sonnet-4-20250514",
+        "options": {
+          "maxTokensToSample": 8000,
+          "temperature": 0.7
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        2800,
+        592
+      ],
+      "id": "c4d3affe-300e-4882-be1f-225032d35a75",
+      "name": "Claude Sonnet 4"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse AI Output - extract JSON from response\nconst aiOutput = $input.first().json.output || $input.first().json.text || $input.first().json;\n\nlet emailArray = [];\n\ntry {\n  let responseText = typeof aiOutput === 'string' ? aiOutput : JSON.stringify(aiOutput);\n  \n  // Extract JSON from markdown code blocks if present\n  const jsonMatch = responseText.match(/```json\\n?([\\s\\S]*?)\\n?```/);\n  if (jsonMatch && jsonMatch[1]) {\n    responseText = jsonMatch[1];\n  }\n  \n  // Try to find JSON array in response\n  const arrayMatch = responseText.match(/\\[\\s*\\{[\\s\\S]*\\}\\s*\\]/);\n  if (arrayMatch) {\n    emailArray = JSON.parse(arrayMatch[0]);\n  } else if (responseText.trim().startsWith('[')) {\n    emailArray = JSON.parse(responseText);\n  }\n} catch (e) {\n  console.log('Parse error:', e.message);\n  // Return error item\n  return [{ json: { error: 'Could not parse AI response', raw: aiOutput } }];\n}\n\n// Return each email as separate items\nreturn emailArray.map(email => ({\n  json: {\n    step_number: email.step_number,\n    days_delay: email.days_delay,\n    personalized_subject: email.personalized_subject,\n    personalized_body: email.personalized_body\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3072,
+        368
+      ],
+      "id": "b411617d-dfac-44b4-9f0f-1832cf7160f5",
+      "name": "Parse AI Output"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1QgsbIEcKyry3oybGGKjrW--CUjeH_2kpT8elzqW5tQQ",
+          "mode": "list",
+          "cachedResultName": "Email Templates"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Personalized_Emails",
+          "mode": "list"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_email": "={{ $('Assemble Master Data').first().json.lead_data.contact_email }}",
+            "lead_name": "={{ $('Assemble Master Data').first().json.lead_data.first_name }} {{ $('Assemble Master Data').first().json.lead_data.last_name }}",
+            "lead_company": "={{ $('Assemble Master Data').first().json.lead_data.company }}",
+            "intent_score": "={{ $('Assemble Master Data').first().json.intent_score }}",
+            "priority_tier": "={{ $('Assemble Master Data').first().json.priority_tier }}",
+            "step_number": "={{ $json.step_number }}",
+            "days_delay": "={{ $json.days_delay }}",
+            "personalized_subject": "={{ $json.personalized_subject }}",
+            "personalized_body": "={{ $json.personalized_body }}",
+            "created_date": "={{ new Date().toISOString() }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3296,
+        368
+      ],
+      "id": "136b8763-fb45-47eb-aeb5-34278c83dcc1",
+      "name": "Save Personalized Emails",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "80o6s6vo6djn8Ebd",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prepare payload for Instantly with dynamic cadence\nconst allEmails = $input.all();\nconst intentScore = $('Assemble Master Data').first().json.intent_score || 50;\nconst leadEmail = $('Assemble Master Data').first().json.lead_data.contact_email;\n\n// Dynamic cadence multiplier based on intent\n// High intent = shorter delays (0.7x), Low intent = longer delays (1.5x)\nconst cadenceMultiplier = intentScore >= 75 ? 0.7 : intentScore >= 50 ? 1.0 : 1.5;\n\n// Create custom variables object with adjusted delays\nconst customVariables = {\n  intent_score: intentScore,\n  priority_tier: $('Assemble Master Data').first().json.priority_tier,\n  cadence_multiplier: cadenceMultiplier\n};\n\nallEmails.forEach(emailItem => {\n  const step = emailItem.json.step_number;\n  const originalDelay = emailItem.json.days_delay;\n  const adjustedDelay = Math.round(originalDelay * cadenceMultiplier);\n  \n  customVariables[`custom_subject_${step}`] = emailItem.json.personalized_subject;\n  customVariables[`custom_body_${step}`] = emailItem.json.personalized_body;\n  customVariables[`custom_delay_${step}`] = adjustedDelay;\n});\n\nreturn [{\n  json: {\n    lead_email: leadEmail,\n    variables: customVariables,\n    total_steps: allEmails.length,\n    cadence_type: intentScore >= 75 ? 'accelerated' : intentScore >= 50 ? 'standard' : 'extended'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3296,
+        560
+      ],
+      "id": "67b59e8c-affc-4db9-a362-bb7d85ce6451",
+      "name": "Prepare Instantly Payload"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.instantly.ai/api/v2/leads",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"campaign_id\": \"b6535968-da90-49a9-8264-e6891892b748\",\n  \"email\": \"{{ $json.lead_email }}\",\n  \"custom_variables\": {{ JSON.stringify($json.variables) }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3520,
+        560
+      ],
+      "id": "7f326f94-0470-40c5-83e6-17d7450e5d9b",
+      "name": "Add to Instantly Campaign",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "MnO9nzxtE337CPoB",
+          "name": "Vapi Api Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "hot-check",
+              "leftValue": "={{ $('Calculate Total Intent Score').first().json.intent_score }}",
+              "rightValue": 75,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3744,
+        560
+      ],
+      "id": "50688881-c4eb-41ee-adbb-ab0b5d057c66",
+      "name": "IF: Score >= 75 (Hot Lead)?"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "hot-leads",
+          "mode": "name"
+        },
+        "text": "=:fire: *HOT LEAD ALERT* :fire:\n\n*Lead:* {{ $('Assemble Master Data').first().json.lead_data.first_name }} {{ $('Assemble Master Data').first().json.lead_data.last_name }}\n*Company:* {{ $('Assemble Master Data').first().json.lead_data.company }}\n*Email:* {{ $('Assemble Master Data').first().json.lead_data.contact_email }}\n\n*Intent Score:* {{ $('Calculate Total Intent Score').first().json.intent_score }}/100 :chart_with_upwards_trend:\n*Priority:* {{ $('Calculate Total Intent Score').first().json.priority_tier }}\n\n*Intelligence Summary:*\n{{ $('Merge Intelligence Reports').first().json.intelligence_report.talk_points.map(tp => `• ${tp}`).join('\\n') || 'No specific talk points identified' }}\n\n*Recommended Approach:* {{ $('Merge Intelligence Reports').first().json.intelligence_report.recommended_angle }} ({{ $('Merge Intelligence Reports').first().json.intelligence_report.recommended_tone }} tone)\n\n*Cadence:* Accelerated (0.7x standard delays)\n\n<https://app.close.com/lead/{{ $('Webhook: Lead Status Update').first().json.body.event.data.id }}|View in Close CRM>",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        3968,
+        464
+      ],
+      "id": "9f666245-ea95-4a61-96a9-5a7ffac260ce",
+      "name": "Slack: Hot Lead Alert",
+      "webhookId": "7e58a131-60dc-4a1f-bf1e-eceb6452c0a9"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.close.com/api/v1/lead/{{ $('Webhook: Lead Status Update').first().json.body.event.data.id }}/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"custom.cf_last_reengage_date\": \"{{ new Date().toISOString().split('T')[0] }}\",\n  \"custom.cf_intent_score\": {{ $('Calculate Total Intent Score').first().json.intent_score }},\n  \"custom.cf_ai_personalized\": true,\n  \"custom.cf_priority_tier\": \"{{ $('Calculate Total Intent Score').first().json.priority_tier }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3968,
+        656
+      ],
+      "id": "6bfc7296-b899-4b7c-9399-bc32fef62a93",
+      "name": "Update Close CRM"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2048,
+        560
+      ],
+      "id": "4e31057b-cde2-429e-aebf-a53ab9e03453",
+      "name": "NoOp: Low Score Path"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook: Lead Status Update": {
+      "main": [
+        [
+          {
+            "node": "IF: Status = Re-engage?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: Status = Re-engage?": {
+      "main": [
+        [
+          {
+            "node": "Execute: Get CRM Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "NoOp: Stop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute: Get CRM Data": {
+      "main": [
+        [
+          {
+            "node": "Parse CRM Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse CRM Response": {
+      "main": [
+        [
+          {
+            "node": "Get Instantly Email Thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Instantly Email Thread": {
+      "main": [
+        [
+          {
+            "node": "Format Email Thread",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Email Thread": {
+      "main": [
+        [
+          {
+            "node": "Merge Lead Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Lead Data": {
+      "main": [
+        [
+          {
+            "node": "Log Lead to Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Lead to Sheets": {
+      "main": [
+        [
+          {
+            "node": "Apify: Scrape Website",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "IF: Valid LinkedIn URL?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify: Scrape Website": {
+      "main": [
+        [
+          {
+            "node": "Merge Enrichment Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: Valid LinkedIn URL?": {
+      "main": [
+        [
+          {
+            "node": "Apify: Get Last 5 LI Posts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "NoOp: No LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apify: Get Last 5 LI Posts": {
+      "main": [
+        [
+          {
+            "node": "Merge Enrichment Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NoOp: No LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Merge Enrichment Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Enrichment Data": {
+      "main": [
+        [
+          {
+            "node": "Score: Website Analytics",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Score: Email Engagement",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Score: LinkedIn Signals",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Score: Company Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score: Website Analytics": {
+      "main": [
+        [
+          {
+            "node": "Calculate Total Intent Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score: Email Engagement": {
+      "main": [
+        [
+          {
+            "node": "Calculate Total Intent Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score: LinkedIn Signals": {
+      "main": [
+        [
+          {
+            "node": "Calculate Total Intent Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score: Company Intent": {
+      "main": [
+        [
+          {
+            "node": "Calculate Total Intent Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Total Intent Score": {
+      "main": [
+        [
+          {
+            "node": "IF: Score >= 50?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: Score >= 50?": {
+      "main": [
+        [
+          {
+            "node": "Get Competitor List",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "NoOp: Low Score Path",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Competitor List": {
+      "main": [
+        [
+          {
+            "node": "Scan Posts for Competitor Mentions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scan Posts for Competitor Mentions": {
+      "main": [
+        [
+          {
+            "node": "Package Competitive Intelligence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Package Competitive Intelligence": {
+      "main": [
+        [
+          {
+            "node": "Merge Intelligence Reports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Sentiment Analysis": {
+      "main": [
+        [
+          {
+            "node": "Merge Intelligence Reports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Intelligence Reports": {
+      "main": [
+        [
+          {
+            "node": "Get Email Templates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Email Templates": {
+      "main": [
+        [
+          {
+            "node": "Assemble Master Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assemble Master Data": {
+      "main": [
+        [
+          {
+            "node": "AI Agent: Generate 13 Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent: Generate 13 Emails": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude Sonnet 4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent: Generate 13 Emails",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Output": {
+      "main": [
+        [
+          {
+            "node": "Save Personalized Emails",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare Instantly Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Instantly Payload": {
+      "main": [
+        [
+          {
+            "node": "Add to Instantly Campaign",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add to Instantly Campaign": {
+      "main": [
+        [
+          {
+            "node": "IF: Score >= 75 (Hot Lead)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: Score >= 75 (Hot Lead)?": {
+      "main": [
+        [
+          {
+            "node": "Slack: Hot Lead Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Update Close CRM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update Close CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NoOp: Low Score Path": {
+      "main": [
+        [
+          {
+            "node": "Get Email Templates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d5ee77c5-cc90-483c-a0f3-ca91c6ff8c76",
+  "meta": {
+    "instanceId": "24b80082f28a27303de2ce4b9c0d0532a44e2389a057033a528e242c5a74d6a7"
+  },
+  "id": "qK978S2xX9267EFt",
+  "tags": []
+}

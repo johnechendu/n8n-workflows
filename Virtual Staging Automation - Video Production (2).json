@@ -1,0 +1,517 @@
+{
+  "name": "Virtual Staging Automation - Video Production",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "id": "7d8d9063-21cb-4552-a7cc-721edf3a2952",
+      "name": "Telegram Callback - Video Request",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1216,
+        368
+      ],
+      "webhookId": "telegram-video-callback",
+      "credentials": {
+        "telegramApi": {
+          "id": "zRagzKfqcqb8IB9j",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.callback_query.data }}",
+              "rightValue": "=skip_video",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c642a779-d311-482d-9d78-ee337e7d8698",
+      "name": "Check Video Requested",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -992,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.callback_query.message.chat.id }}",
+        "text": "=✅ Got it! Video is optional.\n\nYour staged image is ready above. Send another photo anytime for more staging!",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "6e72397c-9b7d-4cad-a1cf-8934c374085a",
+      "name": "Acknowledge Skip Video",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -768,
+        464
+      ],
+      "webhookId": "d1f340bf-c152-4385-a89b-b292a9f64e7a",
+      "credentials": {
+        "telegramApi": {
+          "id": "zRagzKfqcqb8IB9j",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.callback_query.message.chat.id }}",
+        "text": "=🎬 Creating video walkthrough...\n\nThis will take 60-90 seconds. The video will showcase your {{ $json.callback_query.message.caption?.match(/✨ (.+)/)?.[1] || 'staged space' }} with smooth camera movement.\n\nPlease wait...",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "2e2586f9-4474-4ed1-ab1f-eb21595ad4a4",
+      "name": "Send Status - Creating Video",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -768,
+        272
+      ],
+      "webhookId": "45677cd0-6793-46d8-ba06-0172ba378ab2",
+      "credentials": {
+        "telegramApi": {
+          "id": "zRagzKfqcqb8IB9j",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "chat_id",
+              "value": "={{ $('Telegram Callback - Video Request').item.json.callback_query.message.chat.id }}",
+              "type": "string"
+            },
+            {
+              "id": "2b871435-27cc-4bcc-8e1a-73ef398e026f",
+              "name": "message_id",
+              "value": "={{ $('Telegram Callback - Video Request').item.json.callback_query.message.message_id }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "staged_photo_file_id",
+              "value": "={{ $('Telegram Callback - Video Request').item.json.callback_query.message.photo[$('Telegram Callback - Video Request').item.json.callback_query.message.photo.length - 1].file_id }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "description_caption",
+              "value": "={{ $('Telegram Callback - Video Request').item.json.callback_query.message.caption }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "978ca04b-56fd-483c-bc8f-2ddaf20dfd8e",
+      "name": "Prepare Video Context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        -544,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.telegram.org/botYOUR_TELEGRAM_BOT_TOKEN/getFile?file_id={{ $json.staged_photo_file_id }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "telegramApi",
+        "options": {}
+      },
+      "id": "ecffe0d8-5478-4d0f-bd21-d0d350235f4f",
+      "name": "Get Staged Photo File Path",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -96,
+        272
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "zRagzKfqcqb8IB9j",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://api.telegram.org/file/botYOUR_TELEGRAM_BOT_TOKEN/{{ $json.result.file_path }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "telegramApi",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "staged_image"
+            }
+          }
+        }
+      },
+      "id": "a74595cd-05e7-401b-a436-60842efd7bdb",
+      "name": "Download Staged Photo for Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        128,
+        272
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "zRagzKfqcqb8IB9j",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendVideo",
+        "chatId": "={{ $('Prepare Video Context').item.json.chat_id }}",
+        "binaryData": true,
+        "binaryPropertyName": "video",
+        "additionalFields": {
+          "caption": "=🎉 *Virtual Staging Complete!*Here's your cinematic walkthrough of the staged space.✅ Send another photo anytime for more staging!"
+        }
+      },
+      "id": "b5e5a5aa-b0a0-4153-980c-6c3012f88e5d",
+      "name": "Send Video with Description",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1472,
+        272
+      ],
+      "webhookId": "c53f7f8a-e6d2-450b-bf94-8150a2890c90",
+      "credentials": {
+        "telegramApi": {
+          "id": "zRagzKfqcqb8IB9j",
+          "name": "Telegram account"
+        }
+      },
+      "notes": "NOTE: Veo integration requires Google Cloud setup. Placeholder for video binary from Vertex AI Veo 3.1 API. Actual implementation needs GCS bucket upload, Vertex AI predict call, and video download."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.replicate.com/v1/predictions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"version\": \"9bccd234c3cd7b57065c7a9462ab7c9b9a29b143112a9fb4414d6000e05d9226\",\n  \"input\": {\n    \"image\": \"https://api.telegram.org/file/botYOUR_TELEGRAM_BOT_TOKEN/{{ $('Extract Original Path from Callback').item.json.original_photo_path }}\",\n    \"last_frame\": \"https://api.telegram.org/file/botYOUR_TELEGRAM_BOT_TOKEN/{{ $('Get Staged Photo File Path').item.json.result.file_path }}\",\n    \"prompt\": \"A smooth cinematic transformation from https://api.telegram.org/file/botYOUR_TELEGRAM_BOT_TOKEN/{{ $('Extract Original Path from Callback').item.json.original_photo_path }} to https://api.telegram.org/file/botYOUR_TELEGRAM_BOT_TOKEN/{{ $('Get Staged Photo File Path').item.json.result.file_path }}\",\n    \"duration\": 6,\n    \"aspect_ratio\": \"16:9\",\n    \"resolution\": \"1080p\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        352,
+        272
+      ],
+      "id": "1caae9dc-a439-494f-8596-56d5883887b2",
+      "name": "Create Veo Video Prediction",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "g8cTGR7DAkPWjwjI",
+          "name": "replicate n8n api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Create Veo Video Prediction').item.json.urls.get }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        800,
+        192
+      ],
+      "id": "286eb2f7-68f1-4e7a-b733-ba859975b0e3",
+      "name": "Poll Video Status",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "g8cTGR7DAkPWjwjI",
+          "name": "replicate n8n api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 20
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        576,
+        272
+      ],
+      "id": "ec90f9af-58dd-490a-a8b0-3f6ef5a8b210",
+      "name": "Wait for Video Processing",
+      "webhookId": "eea3f27e-38df-48c1-949e-31e56d2c080e"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b3d50e7a-bbb1-4d69-889c-90e1007cb92b",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "=succeeded",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        272
+      ],
+      "id": "448bf4aa-63e1-4d24-97e9-7d09c36a0f0d",
+      "name": "Check Video Complete"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract original photo path from callback_data\nconst callbackData = $('Telegram Callback - Video Request').item.json.callback_query.data;\n\n// Format: \"generate_video:photos/file_8.jpg\"\nconst originalPhotoPath = callbackData.split(':')[1];\n\nreturn [{\n  json: {\n    original_photo_path: originalPhotoPath,\n    staged_photo_file_id: items[0].json.staged_photo_file_id,\n    chat_id: items[0].json.chat_id,\n    message_id: items[0].json.message_id\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        272
+      ],
+      "id": "1572ab04-74da-4641-8421-d30a04ecd20c",
+      "name": "Extract Original Path from Callback"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Poll Video Status').item.json.output }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "video"
+            }
+          }
+        }
+      },
+      "id": "c211e587-1230-42cc-94c4-37568bfb33e0",
+      "name": "Download Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1248,
+        272
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Callback - Video Request": {
+      "main": [
+        [
+          {
+            "node": "Check Video Requested",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Video Requested": {
+      "main": [
+        [
+          {
+            "node": "Send Status - Creating Video",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Acknowledge Skip Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Status - Creating Video": {
+      "main": [
+        [
+          {
+            "node": "Prepare Video Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Video Context": {
+      "main": [
+        [
+          {
+            "node": "Extract Original Path from Callback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Staged Photo File Path": {
+      "main": [
+        [
+          {
+            "node": "Download Staged Photo for Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Staged Photo for Video": {
+      "main": [
+        [
+          {
+            "node": "Create Veo Video Prediction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Veo Video Prediction": {
+      "main": [
+        [
+          {
+            "node": "Wait for Video Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Video Status": {
+      "main": [
+        [
+          {
+            "node": "Check Video Complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Video Processing": {
+      "main": [
+        [
+          {
+            "node": "Poll Video Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Video Complete": {
+      "main": [
+        [
+          {
+            "node": "Download Video",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait for Video Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Original Path from Callback": {
+      "main": [
+        [
+          {
+            "node": "Get Staged Photo File Path",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Video": {
+      "main": [
+        [
+          {
+            "node": "Send Video with Description",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f7052668-8cab-4613-bc8a-7812b55068bf",
+  "meta": {
+    "instanceId": "24b80082f28a27303de2ce4b9c0d0532a44e2389a057033a528e242c5a74d6a7"
+  },
+  "id": "XYpDxGy89ESnTSSk",
+  "tags": []
+}

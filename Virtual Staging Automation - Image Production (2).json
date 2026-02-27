@@ -1,0 +1,838 @@
+{
+  "name": "Virtual Staging Automation - Image Production",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {
+          "download": true
+        }
+      },
+      "id": "f771dd6e-dc31-4074-ab9f-0e2675f94045",
+      "name": "Telegram Trigger - Receive Photo",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -6272,
+        224
+      ],
+      "webhookId": "telegram-staging-bot",
+      "credentials": {
+        "telegramApi": {
+          "id": "wF3VaeexiDCFxkrv",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.message?.photo }}",
+              "rightValue": "",
+              "operator": {
+                "type": "exists",
+                "operation": "exists"
+              }
+            },
+            {
+              "id": "56354a25-fbe8-4ab3-88ce-c0e0c1f9207e",
+              "leftValue": "={{ $json.message.photo[0].file_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f1e76ad6-e00f-4aa7-babe-5fec07bca40b",
+      "name": "Validate Photo Exists",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -6048,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "Please send a photo of a property interior (living room, bedroom, kitchen, etc.) for virtual staging.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "efc9ea4a-f045-48cc-aab1-12a9d27761cd",
+      "name": "Error - No Photo",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -5824,
+        320
+      ],
+      "webhookId": "fa420770-50b3-44e2-92b3-5a32db18ec9f",
+      "credentials": {
+        "telegramApi": {
+          "id": "zRagzKfqcqb8IB9j",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.message.chat.id }}",
+        "text": "🔍 Analyzing your photo...",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "da8d0140-0c28-44fc-8f7a-fda57ede3a8e",
+      "name": "Send Status - Analyzing",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -5824,
+        128
+      ],
+      "webhookId": "8d626b86-7f86-428d-bea3-c9a65f828a12",
+      "credentials": {
+        "telegramApi": {
+          "id": "zRagzKfqcqb8IB9j",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "49ce7102-32bc-4175-9392-d77be3cb06d2",
+              "name": "chat_id",
+              "value": "={{ $json.result.chat.id }}",
+              "type": "string"
+            },
+            {
+              "id": "05c45781-3996-4231-8354-ed4ced33e174",
+              "name": "user_name",
+              "value": "={{ $json.result.chat.first_name }}",
+              "type": "string"
+            },
+            {
+              "id": "d93e6d95-f144-4f8b-9d19-1f5e3d21773a",
+              "name": "message_id",
+              "value": "={{ $('Telegram Trigger - Receive Photo').item.json.message.message_id }}",
+              "type": "number"
+            },
+            {
+              "id": "6f732331-ef58-4b15-b0b0-703b2862bd35",
+              "name": "file_id",
+              "value": "={{ $('Telegram Trigger - Receive Photo').item.json.message.photo[2].file_id }}",
+              "type": "string"
+            },
+            {
+              "id": "7568a58b-af21-46c9-a991-b50859c3ddf2",
+              "name": "timestamp",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e7f1f98f-0250-412c-be4a-7b2166ce193d",
+      "name": "Extract Image Metadata",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        -5600,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.telegram.org/botYOUR_TELEGRAM_BOT_TOKEN/getFile?file_id={{ $json.file_id }}",
+        "options": {}
+      },
+      "id": "00d53e14-f9ca-4b4d-b809-df812c8c46b9",
+      "name": "Get File Path",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -5376,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.telegram.org/file/botYOUR_TELEGRAM_BOT_TOKEN/{{ $json.result.file_path }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "74757066-4ee8-43d9-a827-b31feb3a9f4f",
+      "name": "Download Full-Res Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -5152,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Convert image to base64 for Gemini API\nconst binaryData = items[0].binary.data;\nconst base64Image = binaryData.data;\n\n// Preserve chat info from earlier Set node\nconst previousItem = $node[\"Extract Image Metadata\"].json;\n\nreturn [\n  {\n    json: {\n      chat_id: previousItem.chat_id,\n      message_id: previousItem.message_id,\n      user_name: previousItem.user_name,\n      file_id: previousItem.file_id,\n      image_base64: base64Image\n    },\n    binary: items[0].binary\n  }\n];"
+      },
+      "id": "9d6007ec-98c5-494d-8921-0aba912b4b57",
+      "name": "Convert to Base64",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4928,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [\n      {\n        \"text\": \"Analyze this interior photo for virtual staging potential. You must respond with a JSON object containing these exact fields:\\n\\n1. is_valid_room (boolean): true only if this is an interior room photo (living room, bedroom, kitchen, bathroom, office, etc.). False for: people, outdoor scenes, vehicles, food, animals, or anything else.\\n\\n2. room_type (string): e.g., 'living room', 'bedroom', 'kitchen', 'bathroom', 'office', 'dining room', 'hallway', 'unknown'\\n\\n3. current_condition (string): 'empty', 'partially furnished', 'fully furnished', 'cluttered', 'under construction', 'damaged'\\n\\n4. staging_needed (boolean): Does this room need virtual staging (furniture/decor added)?\\n\\n5. staging_potential (number 1-10): How well would this stage? Consider lighting, angles, wall condition.\\n\\n6. recommended_style (string): Best design style for this space: 'modern', 'contemporary', 'traditional', 'minimalist', 'industrial', 'scandinavian', 'bohemian', 'rustic'\\n\\n7. architectural_features (array of strings): Notable features to preserve: e.g., ['fireplace', 'crown molding', 'large windows', 'hardwood floors', 'vaulted ceiling']\\n\\n8. lighting_quality (string): 'excellent', 'good', 'fair', 'poor', 'very dark'\\n\\n9. photo_angle (string): 'wide angle', 'corner shot', 'straight on', 'doorway view'\\n\\n10. estimated_sqft (number): Approximate room size in square feet\\n\\n11. target_buyer_profile (string): Who would this appeal to after staging? e.g., 'young professionals', 'families', 'luxury buyers', 'first-time homebuyers'\\n\\n12. staging_notes (string): Brief notes on what furniture/decor to add or avoid\\n\\nRespond ONLY with the JSON object, no other text.\"\n      },\n      {\n        \"inline_data\": {\n          \"mime_type\": \"image/jpeg\",\n          \"data\": \"{{ $json.image_base64 }}\"\n        }\n      }\n    ]\n  }],\n  \"generationConfig\": {\n    \"temperature\": 0.3,\n    \"topK\": 40,\n    \"topP\": 0.95,\n    \"maxOutputTokens\": 1024,\n    \"responseMimeType\": \"application/json\"\n  }\n}",
+        "options": {}
+      },
+      "id": "914159d0-9863-41ae-9b96-48bf5ac0735c",
+      "name": "Gemini Analysis - Before Staging",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -4704,
+        128
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "8ORpAf6weeWTDbqi",
+          "name": "Gemini API keeyy"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse Gemini JSON response\nconst response = items[0].json;\nconst analysisText = response.candidates[0].content.parts[0].text;\nconst analysis = JSON.parse(analysisText);\n\n// Merge with previous data\nconst previousData = $node[\"Convert to Base64\"].json;\n\nreturn [\n  {\n    json: {\n      ...previousData,\n      analysis: analysis,\n      is_valid_room: analysis.is_valid_room,\n      room_type: analysis.room_type,\n      recommended_style: analysis.recommended_style,\n      staging_notes: analysis.staging_notes\n    },\n    binary: items[0].binary\n  }\n];"
+      },
+      "id": "cec01267-4603-46c4-8748-5b4245c58b21",
+      "name": "Parse Analysis Results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -4480,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.is_valid_room }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.analysis.staging_potential }}",
+              "rightValue": 5,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "583ea696-e414-423c-bb88-f01a6aee2c08",
+      "name": "Validate Room Type",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -4256,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "=❌ This doesn't appear to be a property interior photo suitable for virtual staging.\n\n📋 What I detected: {{ $json.room_type || 'Not a room' }}\n\n✅ Please send a clear photo of:\n• Living room\n• Bedroom\n• Kitchen\n• Bathroom\n• Office\n• Dining room\n\nMake sure the photo shows the room's walls, windows, and overall structure.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "02755aeb-b890-4b2d-83dc-5039998f8fb8",
+      "name": "Error - Invalid Room Photo",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -4032,
+        224
+      ],
+      "webhookId": "b3467687-f9d4-4062-adeb-271dccdace06",
+      "credentials": {
+        "telegramApi": {
+          "id": "zRagzKfqcqb8IB9j",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "=🎨 Creating virtual staging for your {{ $json.room_type }}...\n\nStyle: {{ $json.recommended_style }}\n\nThis will take 30-60 seconds.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "79773a63-d56a-4578-9b3b-19c8a3c86f57",
+      "name": "Send Status - Creating Staging",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -4032,
+        32
+      ],
+      "webhookId": "57b60b92-8782-44bf-8139-36b799bcf05d",
+      "credentials": {
+        "telegramApi": {
+          "id": "zRagzKfqcqb8IB9j",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Generate staging prompt based on analysis\nconst data = items[0].json;\nconst roomType = data.room_type || data.analysis?.room_type || 'room';\nconst style = data.recommended_style || data.analysis?.recommended_style || 'modern';\nconst condition = data.current_condition || data.analysis?.current_condition || 'empty';\nconst notes = data.staging_notes || data.analysis?.staging_notes || '';\nconst features = data.architectural_features || data.analysis?.architectural_features || [];\n\n// Build comprehensive staging prompt\nlet prompt = `Professional virtual staging for a ${roomType}, ${style} design style. `;\n\nif (condition === 'empty') {\n  prompt += `Add complete furniture package: `;\n} else if (condition === 'partially furnished') {\n  prompt += `Enhance with complementary furniture and decor: `;\n} else {\n  prompt += `Redesign with modern furniture: `;\n}\n\nif (roomType && roomType.includes('living')) {\n  prompt += `sofa, armchairs, coffee table, side tables, area rug, floor lamp, wall art, plants. `;\n} else if (roomType && roomType.includes('bedroom')) {\n  prompt += `bed with headboard, nightstands, dresser, area rug, bedding, throw pillows, artwork, reading lamp. `;\n} else if (roomType && roomType.includes('kitchen')) {\n  prompt += `modern appliances, bar stools, pendant lights, decorative items, fresh look. `;\n} else if (roomType && roomType.includes('bathroom')) {\n  prompt += `updated fixtures, towels, plants, modern vanity accessories. `;\n} else if (roomType && roomType.includes('dining')) {\n  prompt += `dining table, chairs, chandelier, buffet, centerpiece, wall decor. `;\n} else if (roomType && roomType.includes('office')) {\n  prompt += `desk, ergonomic chair, bookshelf, task lighting, organized workspace. `;\n} else {\n  prompt += `appropriate furniture and decor for the space. `;\n}\n\n// Preserve architectural features\nif (features.length > 0) {\n  prompt += `CRITICAL: Preserve existing ${features.join(', ')}. `;\n}\n\nprompt += `Maintain exact wall positions, window locations, door placements, ceiling height, and room dimensions. Only change furniture, flooring texture, wall color, and lighting. High-resolution, photorealistic, professional real estate photography quality.`;\n\n// Add staging notes from AI\nif (notes) {\n  prompt += ` Additional guidance: ${notes}`;\n}\n\nreturn [\n  {\n    json: {\n      ...items[0].json,\n      staging_prompt: prompt\n    },\n    binary: items[0].binary\n  }\n];"
+      },
+      "id": "53833500-60f4-4dbc-87b9-94735f64cb4d",
+      "name": "Generate Staging Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3808,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.replicate.com/v1/predictions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"version\": \"black-forest-labs/flux-kontext-max\",\n  \"input\": {\n    \"input_image\": \"https://api.telegram.org/file/botYOUR_TELEGRAM_BOT_TOKEN/{{ $('Get File Path').item.json.result.file_path }}\",\n    \"prompt\": \"Beautify this space with warm, inviting decor and appropriate furniture. Add soft, ambient lighting to create a cozy atmosphere. Use minimalist design with warm tones. Include tasteful touches like curtains, rugs, and small plants. Ensure furniture placement is practical and never blocks doorways or pathways. DO NOT CHANGE THE SPACE, SIMPLY BEAUTIFY IT while keeping the original room structure.\"\n  }\n}",
+        "options": {}
+      },
+      "id": "e286ad16-d034-4c42-a5d5-59e04369aac7",
+      "name": "Create ControlNet Staging Prediction",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -3584,
+        32
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "g8cTGR7DAkPWjwjI",
+          "name": "replicate n8n api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.urls.get }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "3995982e-db80-4ea9-88ad-eb5e66af4c06",
+      "name": "Poll Staging Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -3360,
+        32
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "g8cTGR7DAkPWjwjI",
+          "name": "replicate n8n api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "succeeded",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "db15846a-c16f-40de-a051-8e4a8863a8bb",
+      "name": "Check Staging Complete",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -3136,
+        -48
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "id": "44930192-e0d5-45ff-8092-380c6d61bb71",
+      "name": "Wait - Staging Retry",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2912,
+        128
+      ],
+      "webhookId": "staging-retry-wait"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.output }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "staged_photo"
+            }
+          }
+        }
+      },
+      "id": "5e54019f-6292-40fa-8e7d-afe40d5f0631",
+      "name": "Download Staged Image",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2912,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Convert staged image to base64 for Gemini description\nconst stagedBinary = items[0].binary.staged_photo;\nconst stagedBase64 = stagedBinary.data;\n\nreturn [\n  {\n    json: {\n      staged_image_base64: stagedBase64\n    },\n    binary: {\n      staged_photo: items[0].binary.staged_photo\n    }\n  }\n];"
+      },
+      "id": "764e83bf-a23f-4d1c-aa0a-ee76ed6688e3",
+      "name": "Convert Staged Image to Base64",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2688,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [\n      {\n        \"text\": \"You are a professional real estate copywriter. Analyze this virtually staged {{ $json.room_type }} and create compelling marketing copy.\\n\\nOriginal analysis: {{ JSON.stringify($json.analysis) }}\\n\\nGenerate a JSON response with these fields:\\n\\n1. headline (string): Catchy 5-8 word headline (e.g., 'Modern Living Room with Natural Light')\\n\\n2. description (string): 150-200 word professional description highlighting:\\n   - The design style and aesthetic\\n   - Key furniture pieces and layout\\n   - Color palette and materials\\n   - Lighting and ambiance\\n   - How it enhances the space\\n   - Emotional appeal for buyers\\n\\n3. key_features (array of 4-6 strings): Bullet-point features (e.g., 'Contemporary furniture suite', 'Warm neutral color palette')\\n\\n4. style_notes (string): 2-3 sentence description of the design style and why it works\\n\\n5. target_buyer_appeal (string): 1-2 sentences on who this staged room appeals to\\n\\n6. before_after_comparison (string): 2-3 sentences describing the transformation from the original\\n\\nTone: Professional, enthusiastic, but not overly salesy. Focus on lifestyle benefits.\\n\\nRespond ONLY with the JSON object.\"\n      },\n      {\n        \"inline_data\": {\n          \"mime_type\": \"image/jpeg\",\n          \"data\": \"{{ $json.staged_image_base64 }}\"\n        }\n      }\n    ]\n  }],\n  \"generationConfig\": {\n    \"temperature\": 0.7,\n    \"topK\": 40,\n    \"topP\": 0.95,\n    \"maxOutputTokens\": 2048,\n    \"responseMimeType\": \"application/json\"\n  }\n}",
+        "options": {}
+      },
+      "id": "8665664b-438b-46cf-a28d-1a3756463985",
+      "name": "Gemini Description - After Staging",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2464,
+        -96
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "8ORpAf6weeWTDbqi",
+          "name": "Gemini API keeyy"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse description JSON\nconst response = items[0].json;\nconst descriptionText = response.candidates[0].content.parts[0].text;\nconst description = JSON.parse(descriptionText);\n\n// Merge with all previous data\nconst previousData = $node[\"Convert Staged Image to Base64\"].json;\n\nreturn [\n  {\n    json: {\n      ...previousData,\n      description: description\n    },\n    binary: items[0].binary\n  }\n];"
+      },
+      "id": "9418ea2c-62b6-4f39-830d-c6c125daf7bd",
+      "name": "Parse Description",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2240,
+        -96
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "={{ $('Send Status - Creating Staging').item.json.result.chat.id }}",
+        "file": "={{ $('Download Staged Image').item.json.output }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🎥 Yes, Generate Video Walkthrough",
+                    "additionalFields": {
+                      "callback_data": "=generate_video:{{ $('Get File Path').item.json.result.file_path }}"
+                    }
+                  },
+                  {
+                    "text": "✅ No Thanks, I'm Good",
+                    "additionalFields": {
+                      "callback_data": "skip_video"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "caption": "={{ $json.description.headline }}\n\n{{ $json.description.description }}\n\n\n📹 Want to see a video walkthrough of this staged space?",
+          "reply_to_message_id": "={{ $('Telegram Trigger - Receive Photo').item.json.message.message_id }}"
+        }
+      },
+      "id": "0fb6d8dc-de5f-41bf-bd46-60c1c808dd83",
+      "name": "Send Staged Image with Video Button",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -2016,
+        -96
+      ],
+      "webhookId": "89823a9c-60c8-4e35-87bc-e644fb9ca589",
+      "credentials": {
+        "telegramApi": {
+          "id": "zRagzKfqcqb8IB9j",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger - Receive Photo": {
+      "main": [
+        [
+          {
+            "node": "Validate Photo Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Photo Exists": {
+      "main": [
+        [
+          {
+            "node": "Send Status - Analyzing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error - No Photo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Status - Analyzing": {
+      "main": [
+        [
+          {
+            "node": "Extract Image Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Image Metadata": {
+      "main": [
+        [
+          {
+            "node": "Get File Path",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get File Path": {
+      "main": [
+        [
+          {
+            "node": "Download Full-Res Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Full-Res Image": {
+      "main": [
+        [
+          {
+            "node": "Convert to Base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to Base64": {
+      "main": [
+        [
+          {
+            "node": "Gemini Analysis - Before Staging",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Analysis - Before Staging": {
+      "main": [
+        [
+          {
+            "node": "Parse Analysis Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Analysis Results": {
+      "main": [
+        [
+          {
+            "node": "Validate Room Type",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Room Type": {
+      "main": [
+        [
+          {
+            "node": "Send Status - Creating Staging",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Error - Invalid Room Photo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Status - Creating Staging": {
+      "main": [
+        [
+          {
+            "node": "Generate Staging Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Staging Prompt": {
+      "main": [
+        [
+          {
+            "node": "Create ControlNet Staging Prediction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create ControlNet Staging Prediction": {
+      "main": [
+        [
+          {
+            "node": "Poll Staging Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poll Staging Status": {
+      "main": [
+        [
+          {
+            "node": "Check Staging Complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Staging Complete": {
+      "main": [
+        [
+          {
+            "node": "Download Staged Image",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait - Staging Retry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait - Staging Retry": {
+      "main": [
+        [
+          {
+            "node": "Poll Staging Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download Staged Image": {
+      "main": [
+        [
+          {
+            "node": "Convert Staged Image to Base64",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert Staged Image to Base64": {
+      "main": [
+        [
+          {
+            "node": "Gemini Description - After Staging",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Description - After Staging": {
+      "main": [
+        [
+          {
+            "node": "Parse Description",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Description": {
+      "main": [
+        [
+          {
+            "node": "Send Staged Image with Video Button",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Staged Image with Video Button": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "b47fa9ea-657b-4dcf-8577-c127c431c748",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "24b80082f28a27303de2ce4b9c0d0532a44e2389a057033a528e242c5a74d6a7"
+  },
+  "id": "eIAOGEVtP2jNGVNt",
+  "tags": []
+}
